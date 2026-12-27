@@ -584,10 +584,10 @@ async function renderSprite() {
   });
 }
 // Dec 24: swimsuits with extra poses (sprites/<id>-p2.webp, -p3.webp; same head so faces and eyes line up). She changes pose every 20-35 s.
-const AOI_POSES = {} /* Dec 27: swimsuits redrawn in the new style, one pose each (old pose files removed) */;
+const AOI_POSES = { "swim-a1": 3, "swim-a2": 3, "swim-a3": 3, "swim-a4": 3, "swim-a5": 3, "swim-b1": 3, "swim-b2": 3, "swim-b3": 3, "swim-b4": 3, "swim-b5": 3, "swim-ur1": 3 } /* Dec 27: new-style swimsuits, 3 poses each (point, hand on hip, palm-up explaining); all share one head */;
 var poseIdx = 0, poseOutfit = '';
 var poseTimer = 0;
-function poseTick() { if (isAoi() && !spriteOverride && AOI_POSES[S.outfit] && !document.hidden && poseOutfit === S.outfit) { poseIdx = (poseIdx % AOI_POSES[S.outfit]) + 1 + Math.floor(Math.random() * (AOI_POSES[S.outfit] - 1)); renderSprite(); } schedulePose(); }
+function poseTick() { if (isAoi() && !spriteOverride && AOI_POSES[S.outfit] && !document.hidden && poseOutfit === S.outfit) { poseIdx = (poseIdx % AOI_POSES[S.outfit]) + 1 + Math.floor(Math.random() * (AOI_POSES[S.outfit] - 1)); renderSprite(); if (newSwim()) nextBlink = performance.now() + 180; /* people blink as they shift */ } schedulePose(); }
 function schedulePose() { clearTimeout(poseTimer); poseTimer = setTimeout(poseTick, 20000 + Math.random() * 15000); }
 function restartPoses() { poseOutfit = S.outfit; poseIdx = 0; schedulePose(); }
 schedulePose();
@@ -626,6 +626,24 @@ function rinSticker(key) {
   $('emotes').appendChild(el); setTimeout(() => el.remove(), 2500);
 }
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+// Breathing for the new-style sprites: an SVG displacement filter on the whole wrap (sprite, face and eye layers move as one).
+// The map moves the head and shoulders up (green) and pushes the ribs outward (red); from the waist down it is neutral grey.
+let breathMap = null;
+function breathFx() {
+  if (breathMap) return true;
+  const c = document.createElement('canvas'); c.width = 64; c.height = 82; const g = c.getContext('2d'), im = g.createImageData(64, 82);
+  const ss = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+  for (let y = 0; y < 82; y++) for (let x = 0; x < 64; x++) {
+    const v = (y + 0.5) / 82, u = (x + 0.5) / 64; // frame 1280x1640: shoulders ~0.33, chest ~0.45, waist ~0.6
+    const up = 1 - ss(0.36, 0.6, v), rib = ss(0.32, 0.42, v) * (1 - ss(0.48, 0.6, v)), out = Math.max(-1, Math.min(1, (u - 0.505) / 0.24));
+    const i = (y * 64 + x) * 4; im.data[i] = Math.round(255 * (0.5 - 0.3 * rib * out)); im.data[i + 1] = Math.round(255 * (0.5 + 0.5 * up)); im.data[i + 2] = 128; im.data[i + 3] = 255;
+  }
+  g.putImageData(im, 0, 0);
+  const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('width', 0); svg.setAttribute('height', 0); svg.setAttribute('aria-hidden', 'true'); svg.style.position = 'absolute';
+  svg.innerHTML = `<filter id="breathFx" x="0" y="0" width="1" height="1" filterUnits="objectBoundingBox" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB"><feImage href="${c.toDataURL()}" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter>`;
+  document.body.appendChild(svg); breathMap = svg.querySelector('feDisplacementMap'); return true;
+}
 function idleLoop(t) {
   if (document.body.classList.contains('pk-open') || document.body.classList.contains('on-title')) return requestAnimationFrame(idleLoop); // nothing to animate under the pack or the title
   const s = t / 1000, w = $('charWrap');
@@ -634,14 +652,22 @@ function idleLoop(t) {
   const breathe = 1 + Math.sin(s * 1.6) * 0.012, sway = Math.sin(s * 0.7) * 0.35;
   const bob = speaking ? Math.abs(Math.sin(s * 8)) * -2.5 : 0;
   const nk = (t - nodAt) / 200, nodY = nk >= 0 && nk < 1 ? -nodAmp * Math.sin(Math.PI * nk) : 0;
-  w.style.transform = `translateY(${bob + nodY}px) rotate(${sway}deg) scaleY(${breathe})`;
+  if (newSwim() && breathFx()) { // Dec 27: chest and shoulders rise and the ribs widen; hips stay put, so nothing stretches
+    const p = (s % 4.4) / 4.4, b = p < 0.38 ? 0.5 - 0.5 * Math.cos(Math.PI * p / 0.38) : p < 0.9 ? 0.5 + 0.5 * Math.cos(Math.PI * (p - 0.38) / 0.52) : 0; // inhale, slower exhale, short rest
+    breathMap.setAttribute('scale', (0.0016 + 0.0056 * b).toFixed(5)); w.style.filter = 'url(#breathFx)';
+    w.style.transform = `translateY(${bob + nodY}px) rotate(${sway * 0.5}deg)`;
+  } else { if (w.style.filter) w.style.filter = ''; w.style.transform = `translateY(${bob + nodY}px) rotate(${sway}deg) scaleY(${breathe})`; }
   requestAnimationFrame(idleLoop);
 }
 
 // ---------------------------------------------------------------- signs of life (Dec 20: Aoi, then Rin and Momo)
 // On her normal face she blinks every few seconds and her mouth moves while a line types out or her voice plays.
 // The closed-eye and open-mouth pictures are 2 extra cells of her face sheet, laid on top of the sprite at the face box.
+// Dec 27: the new-style swimsuits share one head, so one sheet (faces/swim-life.webp) serves all 11:
+// 0 half-closed eyes, 1 closed eyes, 2 closed smile, 3 half-open mouth (cells 380x320 at 470,200)
+const newSwim = () => isAoi() && !spriteOverride && /^swim-(a[1-5]|b[1-5]|ur1)$/.test(S.outfit);
 function lifeCell(col) {
+  if (newSwim()) return reduceMotion.matches || $(spriteFront).getAttribute('src') !== spriteSrc() ? null : { src: `faces/swim-life.webp#${col}.0.1.4`, left: 470 / 12.8, top: 200 / 16.4, width: 380 / 12.8, m: 'none' };
   if (spriteOverride || currentExpr !== 'smug' || typeof GEM2_LIFE === 'undefined' || reduceMotion.matches) return null;
   const g = GEM2_FACES[isMio() ? (S.mioOutfit || 'mio-base') : isAoi() ? 'aoi-' + S.outfit : (S.rinOutfit || 'rin-base')]; if (!g || !GEM2_LIFE.has(g.f)) return null; // same sheet row as faceFor
   if ($(spriteFront).getAttribute('src') !== spriteSrc()) return null; // body still changing
@@ -655,11 +681,18 @@ function showLife(col) { // 4 = eyes closed, 5 = mouth open, -1 = nothing
   if (lifeKey !== c.src) { placeFace(lifeEl, c); lifeKey = c.src; }
   lifeEl.style.zIndex = zTop + 6; lifeEl.style.opacity = 1; // above the eye-follow layer (zTop + 5), as before
 }
+let mouthCol = -1;
 function lifeTick() {
   const now = performance.now();
   if (!nextBlink) nextBlink = now + 2500 + Math.random() * 3000;
-  if (now >= nextBlink) { blinkUntil = now + 130; nextBlink = now + 2500 + Math.random() * 3500; }
+  if (now >= nextBlink) { blinkUntil = now + (newSwim() ? 170 : 130); nextBlink = now + 2500 + Math.random() * 3500; if (newSwim() && Math.random() < 0.18) nextBlink = blinkUntil + 220; } // now and then a double blink
   const talking = !!(typing || speaking);
+  if (newSwim()) { // blink: half, shut, half; talking: her open smile, half-open and closed lips in a loose rhythm
+    const b = blinkUntil - now;
+    if (b > 0) return showLife(b > 125 || b < 50 ? 0 : 1);
+    if (!talking) mouthCol = -1; else if (now >= nextMouth) { const opts = [-1, 3, 2].filter((c) => c !== mouthCol); mouthCol = opts[Math.random() < 0.6 ? 0 : 1]; nextMouth = now + (mouthCol === 2 ? 60 : 85) + Math.random() * 90; }
+    return showLife(mouthCol);
+  }
   if (!talking) mouthOpen = false; else if (now >= nextMouth) { mouthOpen = !mouthOpen; nextMouth = now + (mouthOpen ? 90 : 70) + Math.random() * 90; }
   showLife(now < blinkUntil ? 4 : mouthOpen ? 5 : -1);
 }
