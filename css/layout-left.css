@@ -1,0 +1,22 @@
+/* Dec 27 layout: Aoi on the left, head to thighs, the bottom of the sprite on the bottom of the screen;
+   dialogue, choices, menu and whiteboard in the right column (desktop only) */
+@media (min-width:900px){
+  #char{left:4vw;width:46vw;transform:none}
+  body.board-on #char{transform:none}
+  /* new-style sprites are cut at the thighs at row ~1180 of the 1280x1640 frame: that row sits on the screen's bottom edge */
+  #charWrap{height:140vh;top:calc(100vh - 140vh * 1180 / 1640);margin-left:calc(-140vh * 1280 / 1640 / 2)}
+  /* goal chips stack under the bond card so her head never covers them */
+  #goals{flex-direction:column;align-items:flex-start;gap:5px}
+  #console{left:auto;right:2.2vw;transform:none;width:min(860px,50vw)}
+  #menu{left:calc(97.8vw - min(860px,50vw) / 2);transform:translateX(-50%)}
+  #choices{left:auto;right:2.2vw;transform:none;width:min(640px,50vw);bottom:310px}
+  body.board-on #choices{left:auto;right:2.2vw;width:min(640px,50vw)}
+  #board{right:2.2vw;width:min(860px,50vw)}
+  body.board-on.choosing #board{height:calc(100vh - 96px - 430px);min-height:150px}
+  body.board-on.choosing #choices{bottom:306px}
+  #aside{left:calc(50% + 17vh);top:10vh}
+  body.board-on #aside{left:calc(50% + 17vh);max-width:185px}
+  /* soft shade behind the right column so text reads on any scene */
+  #vignette{background:linear-gradient(90deg,transparent 46%,rgba(30,6,36,.22) 100%),radial-gradient(130% 100% at 30% 40%,transparent 60%,rgba(40,8,40,.32) 100%)}
+  body.t-night #vignette{background:linear-gradient(90deg,transparent 46%,rgba(8,2,22,.3) 100%),radial-gradient(130% 100% at 30% 40%,rgba(10,10,40,.1) 40%,rgba(8,2,18,.55) 100%)}
+}
