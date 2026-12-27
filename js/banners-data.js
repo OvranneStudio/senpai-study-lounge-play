@@ -10,7 +10,7 @@ const RERUNS = false;
 const BANNER_SCHEDULE = {
   '2026-12': {
     swim: { title: 'Summer Swimsuit Gacha', img: 'banners/swim.webp', feature: ['swim-b3', 'swim-ur1', 'swim-b4'],
-      pool: { 'swim-a1': 'R', 'swim-a2': 'R', 'swim-a3': 'R', 'swim-a5': 'R', 'swim-b2': 'SR', 'swim-b4': 'SR', 'swim-b5': 'SR', 'swim-b1': 'SSR', 'swim-b3': 'SSR', 'swim-ur1': 'UR' } },
+      pool: { 'swim-a1': 'R', 'swim-a2': 'R', 'swim-a3': 'R', 'swim-a4': 'R', 'swim-a5': 'R', 'swim-b1': 'SR', 'swim-b2': 'SR', 'swim-b5': 'SR', 'swim-b3': 'SSR', 'swim-b4': 'SSR', 'swim-ur1': 'UR' } /* Ryan, Dec 26: 5 R, 3 SR, 2 SSR, 1 UR */ },
     rinswim: { title: "Rin's Swimsuit Gacha", img: 'rin/banners/swim.webp', feature: ['rin-swim-b3', 'rin-swim-b1', 'rin-swim-ur1'],
       pool: { 'rin-swim-a1': 'R', 'rin-swim-a2': 'R', 'rin-swim-a3': 'R', 'rin-swim-a4': 'R', 'rin-swim-b1': 'SR', 'rin-swim-b2': 'SR', 'rin-swim-b3': 'SR', 'rin-swim-b4': 'SSR', 'rin-swim-b5': 'SSR', 'rin-swim-ur1': 'UR' } },
     rinnight: { title: "Rin's Nightwear Gacha", img: 'rin/banners/night.webp', feature: ['rin-night-b4', 'rin-night-b5', 'rin-night-ur1'],

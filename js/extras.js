@@ -143,7 +143,7 @@ const RARITY = {
   UR:  { w: 2, color: '#ff7ad9', stars: 6, sfx: 'pullUR' } // its own fanfare (audio.js)
 };
 const TOP = { SSR: 1, UR: 1 }; // the big-moment rarities
-const SWIM_RARITY = { 'swim-a1': 'R', 'swim-a2': 'R', 'swim-a3': 'R', 'swim-a5': 'R', 'swim-a4': 'SR', 'swim-b2': 'SR', 'swim-b4': 'SR', 'swim-b5': 'SR', 'swim-b1': 'SSR', 'swim-b3': 'SSR', 'swim-ur1': 'UR' }; // catalog rarity for the shop grid; pulls use the schedule
+const SWIM_RARITY = { 'swim-a1': 'R', 'swim-a2': 'R', 'swim-a3': 'R', 'swim-a4': 'R', 'swim-a5': 'R', 'swim-b1': 'SR', 'swim-b2': 'SR', 'swim-b5': 'SR', 'swim-b3': 'SSR', 'swim-b4': 'SSR', 'swim-ur1': 'UR' }; // catalog rarity for the shop grid; pulls use the schedule
 const DUPE_REFUND = 500;
 // the banners for the month (js/banners-data.js); end defaults to the month's last day
 function bannerMonth(now = new Date()) {

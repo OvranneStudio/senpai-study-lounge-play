@@ -312,7 +312,8 @@ const GEM2_FACES = (() => { const m = {}, add = (f, rows) => rows.forEach(([id, 
   add('faces/gem2-aoi.webp', [['aoi-swim-a1', 451, 79], ['aoi-swim-a2', 450, 68], ['aoi-swim-a3', 446, 106], ['aoi-swim-a4', 460, 81], ['aoi-swim-a5', 464, 38], ['aoi-swim-b1', 450, 67], ['aoi-swim-b2', 435, 144], ['aoi-swim-b3', 447, 67], ['aoi-swim-b4', 438, 67], ['aoi-swim-b5', 435, 114], ['aoi-swim-ur1', 445, 83]]);
   return m; })();
 // Dec 25: every Aoi swimsuit is now drawn on the gold UR's body with the UR's exact face, so all of them use the UR's face row and box.
-'a1 a2 a3 a4 a5 b1 b2 b3 b4 b5'.split(' ').forEach(k => { GEM_FACES['aoi-swim-' + k] = GEM_FACES['aoi-swim-ur1']; GEM2_FACES['aoi-swim-' + k] = GEM2_FACES['aoi-swim-ur1']; });
+// Dec 27: Aoi's swimsuits redrawn in Ryan's new style (new head art), so the old face sheets don't fit them: each keeps the face in its sprite.
+'a1 a2 a3 a4 a5 b1 b2 b3 b4 b5 ur1'.split(' ').forEach(k => { delete GEM_FACES['aoi-swim-' + k]; delete GEM2_FACES['aoi-swim-' + k]; delete BEACH_FACES['aoi-swim-' + k]; });
 const GEM2_LIFE = new Set(['faces/gem2-aoi.webp', 'faces/gem2-rin.webp', 'faces/gem2-mio.webp']); // Dec 20: these sheets have 2 more columns, her normal face with eyes closed (blink) and mouth open (talk)
 // face sheets: 8 cells of 380x320 in this order, one file per outfit (keeps the artifact under its file cap)
 const FACE_ORDER = ['smug', 'explaining', 'impressed', 'laughing', 'pout', 'thinking', 'blush', 'wink'];

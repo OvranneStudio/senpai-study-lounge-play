@@ -584,7 +584,7 @@ async function renderSprite() {
   });
 }
 // Dec 24: swimsuits with extra poses (sprites/<id>-p2.webp, -p3.webp; same head so faces and eyes line up). She changes pose every 20-35 s.
-const AOI_POSES = Object.fromEntries('a1 a2 a3 a4 a5 b1 b2 b3 b4 b5 ur1'.split(' ').map(k => ['swim-' + k, 3])) /* Dec 26: poses 2-3 are arm-only edits on the shared gold-UR body (same head, same face box) */;
+const AOI_POSES = {} /* Dec 27: swimsuits redrawn in the new style, one pose each (old pose files removed) */;
 var poseIdx = 0, poseOutfit = '';
 var poseTimer = 0;
 function poseTick() { if (isAoi() && !spriteOverride && AOI_POSES[S.outfit] && !document.hidden && poseOutfit === S.outfit) { poseIdx = (poseIdx % AOI_POSES[S.outfit]) + 1 + Math.floor(Math.random() * (AOI_POSES[S.outfit] - 1)); renderSprite(); } schedulePose(); }

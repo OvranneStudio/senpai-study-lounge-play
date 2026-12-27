@@ -8,7 +8,7 @@
 // ---------------------------------------------------------------- reveal pose art (Gemini, Dec 19). id -> file.
 // An outfit listed here uses the pose on its card and in the cut-in once the file is on the server (probe adds it to ART).
 // SR outfits only (owner, Dec 19): a simple new pose cut out on clear, no scene, so SSR/UR illustrated cards stay special.
-const SS_POSES = Object.fromEntries(["swim-b2", "swim-b4", "swim-b5", "night-sheep", "night-silk", "night-cardigan", "val-b1", "val-b2", "val-b3", "rin-swim-b1", "rin-swim-b2", "rin-swim-b3", "rin-night-b1", "rin-night-b2", "rin-night-b3", "rin-val-b1", "rin-val-b2", "rin-val-b3", "mio-swim-b1", "mio-swim-b3", "mio-night-b1", "mio-night-b2", "mio-night-b3", "mio-val-b1"].map(id => [id, `poses/${id}.webp`]));
+const SS_POSES = Object.fromEntries(["night-sheep", "night-silk", "night-cardigan", "val-b1", "val-b2", "val-b3", "rin-swim-b1", "rin-swim-b2", "rin-swim-b3", "rin-night-b1", "rin-night-b2", "rin-night-b3", "rin-val-b1", "rin-val-b2", "rin-val-b3", "mio-swim-b1", "mio-swim-b3", "mio-night-b1", "mio-night-b2", "mio-night-b3", "mio-val-b1"].map(id => [id, `poses/${id}.webp`]));
 (() => {
   const lists = [SWIMSUITS, RIN_SWIMSUITS, MIO_SWIMSUITS, NIGHTWEAR, RIN_NIGHTWEAR, MIO_NIGHTWEAR, AOI_VAL, RIN_VAL, MIO_VAL].filter(Array.isArray);
   for (const l of lists) for (const o of l) { const p = SS_POSES[o.id]; if (p && !o.gacha) { o.gacha = p; if (typeof probe === 'function') probe(p); } }
