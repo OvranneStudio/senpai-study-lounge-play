@@ -17,7 +17,7 @@
     const dt = Math.min((t - last) / 1000, 0.1); last = t;
     const front = $(spriteFront), src = front && front.getAttribute('src'), base = (u) => u && u.replace(/-p\d\.webp$/, '.webp'); // poses share one head and one strip
     const d = src && (EYE_DATA[src] || EYE_DATA[src.replace(/-p\d\.webp$/, '.webp')]);
-    const on = d && isAoi() && !spriteOverride && (currentExpr === 'smug' || newSwim()) && base(src) === base(spriteSrc()) && !reduceMotion.matches && !document.body.classList.contains('on-title');
+    const on = d && (isAoi() || isRin()) && !spriteOverride && (currentExpr === 'smug' || newSwim()) && base(src) === base(spriteSrc()) && !reduceMotion.matches && !document.body.classList.contains('on-title');
     if (!on) { if (el) el.style.opacity = 0; key = ''; return; }
     if (!el) { const f = $('faceImg'); if (!f) return; make(f.parentNode); }
     if (key !== base(src)) { // new sprite: place the strip, wait for any blend to finish before showing
