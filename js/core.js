@@ -653,16 +653,17 @@ function breathFx() {
 function idleLoop(t) {
   if (document.body.classList.contains('pk-open') || document.body.classList.contains('on-title')) return requestAnimationFrame(idleLoop); // nothing to animate under the pack or the title
   const s = t / 1000, w = $('charWrap');
-  if (reduceMotion.matches || document.body.classList.contains('idle-off')) { w.style.transform = ''; return requestAnimationFrame(idleLoop); }
+  if (reduceMotion.matches || document.body.classList.contains('idle-off')) { w.style.transform = ''; if (typeof softBody !== 'undefined') softBody.off(); return requestAnimationFrame(idleLoop); }
   // breathing is ~1.2% scale over a ~4 s loop, sway under 0.5 degrees; origin is the bottom of the wrap (css/game.css)
   const breathe = 1 + Math.sin(s * 1.6) * 0.012, sway = Math.sin(s * 0.7) * 0.35;
   const bob = speaking ? Math.abs(Math.sin(s * 8)) * -2.5 : 0;
   const nk = (t - nodAt) / 200, nodY = nk >= 0 && nk < 1 ? -nodAmp * Math.sin(Math.PI * nk) : 0;
   if (newSwim() && breathFx()) { // Dec 27: chest and shoulders rise and the ribs widen; hips stay put, so nothing stretches
     const p = (s % 4.4) / 4.4, b = p < 0.38 ? 0.5 - 0.5 * Math.cos(Math.PI * p / 0.38) : p < 0.9 ? 0.5 + 0.5 * Math.cos(Math.PI * (p - 0.38) / 0.52) : 0; // inhale, slower exhale, short rest
-    breathMap.setAttribute('scale', (0.0016 + 0.0056 * b).toFixed(5)); w.style.filter = 'url(#breathFx)';
+    if (typeof softBody !== 'undefined' && softBody.frame(t, b, bob + nodY)) { if (w.style.filter) w.style.filter = ''; } // Dec 28: smooth WebGL breathing + soft chest sway (js/softbody.js)
+    else { breathMap.setAttribute('scale', (0.0016 + 0.0056 * b).toFixed(5)); w.style.filter = 'url(#breathFx)'; }
     w.style.transform = `translateY(${bob + nodY}px) rotate(${sway * 0.5}deg)`;
-  } else { if (w.style.filter) w.style.filter = ''; w.style.transform = `translateY(${bob + nodY}px) rotate(${sway}deg) scaleY(${breathe})`; }
+  } else { if (typeof softBody !== 'undefined') softBody.off(); if (w.style.filter) w.style.filter = ''; w.style.transform = `translateY(${bob + nodY}px) rotate(${sway}deg) scaleY(${breathe})`; }
   requestAnimationFrame(idleLoop);
 }
 
