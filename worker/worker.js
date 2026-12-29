@@ -1,23 +1,22 @@
 // Senpai Study Lounge — AI proxy (Cloudflare Worker)
-// The game POSTs { prompt, tier, images? } here. This Worker adds the secret Anthropic key
-// and calls Claude Haiku 5.5, so the key never reaches the browser.
+// The game POSTs { prompt, tier, images? } here. This Worker adds the secret Gemini key
+// and calls Gemini (free tier) for the lesson, so the key never reaches the browser.
+// The /tts route uses the same Gemini key for the girls' voices.
 //
 // Bindings (wrangler.toml / secrets):
-//   ANTHROPIC_API_KEY   secret   your Claude API key
+//   GEMINI_API_KEY      secret   free Gemini API key from https://aistudio.google.com (lessons and voices)
 //   LIMITS              KV      daily per-player / per-IP counters
 //   DAILY_LIMIT         var     requests per player per day (default 30)
 //   DAILY_IP_LIMIT      var     requests per IP per day (default 150; schools share one IP)
 //   ALLOWED_ORIGINS     var     comma-separated origins allowed to call this Worker
-//   MODEL               var     Claude model ID (default claude-haiku-5-5)
-//   EFFORT              var     low | medium | high (default low: cheapest and fastest)
+//   MODEL               var     Gemini model ID for lessons (default gemini-3.5-flash-lite)
+//   EFFORT              var     thinking level for lessons: minimal | low | medium | high (default low)
 //   MAX_TOKENS          var     hard cap on output tokens per request (default 8000)
-//   GEMINI_API_KEY      secret  free Gemini API key, for the /tts voice route
 //   TTS_MODEL           var     Gemini TTS model (default gemini-3.8-flash-lite-tts)
 //   TTS_DAILY_LIMIT     var     spoken sentences per player per day (default 400)
 //   TTS_DAILY_IP_LIMIT  var     spoken sentences per IP per day (default 2000)
 
-const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
-const ANTHROPIC_VERSION = '2026-10-21';
+const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
 
 const MAX_BODY_BYTES = 8 * 1024 * 1024;   // whole request, including base64 slide images
 const MAX_PROMPT_CHARS = 60000;           // the game sends at most ~30k chars of notes plus instructions
@@ -78,8 +77,24 @@ function cleanImages(images) {
     if (!IMAGE_TYPES.includes(type)) throw { status: 400, code: 'bad_request', message: 'Unsupported image type.' };
     if (!data || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) throw { status: 400, code: 'bad_request', message: 'Image data must be base64.' };
     if (data.length > MAX_IMAGE_B64) throw { status: 413, code: 'too_large', message: 'A slide image is too large.' };
-    return { type: 'image', source: { type: 'base64', media_type: type, data } };
+    return { mime_type: type, data };
   });
+}
+
+// ---------------------------------------------------------------- lesson model + thinking level
+function lessonModel(env) {
+  return String(env.MODEL || DEFAULT_MODEL).replace(/[^A-Za-z0-9._-]/g, '') || DEFAULT_MODEL;
+}
+// Models that reject thinkingLevel "minimal" (their lowest level is "low").
+const NO_MINIMAL = /^(gemini-3\.8-flash|gemini-3\.1-pro.*|gemini-4-.*|gemini-helium)$/;
+// tier "quick" (short helper calls like name/translation) thinks as little as possible;
+// lessons use EFFORT (default low: fast, and thinking tokens share the output limit).
+function thinkingLevel(env, model, tier) {
+  const allowed = ['minimal', 'low', 'medium', 'high'];
+  const effort = allowed.includes(String(env.EFFORT || '').toLowerCase()) ? String(env.EFFORT).toLowerCase() : 'low';
+  let level = tier === 'quick' ? 'minimal' : effort;
+  if (level === 'minimal' && NO_MINIMAL.test(model)) level = 'low';
+  return level;
 }
 
 // ---------------------------------------------------------------- text-to-speech (Gemini API, free tier)
@@ -242,12 +257,12 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders(origin, env) });
     }
     if (request.method === 'GET' && url.pathname === '/health') {
-      return json({ ok: true, model: env.MODEL || 'claude-haiku-5-5', tts: { model: env.TTS_MODEL || 'gemini-3.8-flash-lite-tts', configured: !!env.GEMINI_API_KEY } }, 200, origin, env);
+      return json({ ok: true, model: lessonModel(env), configured: !!env.GEMINI_API_KEY, tts: { model: env.TTS_MODEL || 'gemini-3.8-flash-lite-tts', configured: !!env.GEMINI_API_KEY } }, 200, origin, env);
     }
     if (request.method !== 'POST') return fail(405, 'method_not_allowed', 'Use POST.', origin, env);
     if (!isAllowedOrigin(origin, env)) return fail(403, 'forbidden_origin', 'This site is not allowed to use the tutor.', origin, env);
     if (url.pathname.replace(/\/+$/, '') === '/tts') return handleTts(request, env, origin);
-    if (!env.ANTHROPIC_API_KEY) return fail(500, 'not_configured', 'The tutor server has no API key yet.', origin, env);
+    if (!env.GEMINI_API_KEY) return fail(500, 'not_configured', 'The tutor server has no API key yet.', origin, env);
 
     // ---- size caps
     const declared = parseInt(request.headers.get('Content-Length') || '0', 10);
@@ -284,27 +299,28 @@ export default {
       }
     }
 
-    // ---- call Claude
+    // ---- call Gemini (free tier)
     const cap = num(env.MAX_TOKENS, 8000);
     const wanted = num(body.max_tokens, body.tier === 'quick' ? 4000 : 6000);
     const maxTokens = Math.min(wanted, cap);
-    const content = [...imageBlocks, { type: 'text', text: prompt }];
+    const model = lessonModel(env);
+    const parts = [
+      ...imageBlocks.map(img => ({ inline_data: { mime_type: img.mime_type, data: img.data } })),
+      { text: prompt },
+    ];
     const payload = {
-      model: env.MODEL || 'claude-haiku-5-5',
-      max_tokens: maxTokens,
-      output_config: { effort: ['low', 'medium', 'high'].includes(env.EFFORT) ? env.EFFORT : 'low' },
-      messages: [{ role: 'user', content }],
+      contents: [{ role: 'user', parts }],
+      generationConfig: {
+        maxOutputTokens: maxTokens,
+        thinkingConfig: { thinkingLevel: thinkingLevel(env, model, body.tier) },
+      },
     };
 
     let upstream;
     try {
-      upstream = await fetch(ANTHROPIC_URL, {
+      upstream = await fetch(GEMINI_BASE + model + ':generateContent', {
         method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          'x-api-key': env.ANTHROPIC_API_KEY,
-          'anthropic-version': ANTHROPIC_VERSION,
-        },
+        headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
         body: JSON.stringify(payload),
         signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
       });
@@ -315,17 +331,32 @@ export default {
     let data = null;
     try { data = await upstream.json(); } catch (e) {}
     if (!upstream.ok) {
-      const kind = data && data.error && data.error.type;
-      console.log('anthropic error', upstream.status, kind);
-      if (upstream.status === 429) return fail(503, 'busy', 'The tutor is busy. Try again in a moment.', origin, env);
-      if (upstream.status === 401 || upstream.status === 403) return fail(502, 'upstream_auth', 'The tutor server key was rejected.', origin, env);
+      const status = data && data.error && data.error.status;
+      const message = String((data && data.error && data.error.message) || '');
+      console.log('gemini error', upstream.status, status);
+      // Free-tier quota or rate limit used up: same 429 code the game shows as "used up today's tutoring time".
+      if (upstream.status === 429 || status === 'RESOURCE_EXHAUSTED') {
+        return fail(429, 'daily_limit', "The free AI quota is used up for now. It resets at midnight Pacific time.", origin, env, { 'Retry-After': '60' });
+      }
+      if (upstream.status === 401 || upstream.status === 403 || status === 'UNAUTHENTICATED' || status === 'PERMISSION_DENIED'
+          || /api key not valid|api_key_invalid/i.test(message)) {
+        return fail(502, 'upstream_auth', 'The tutor server key was rejected.', origin, env);
+      }
       return fail(502, 'upstream_error', 'The tutor could not answer.', origin, env);
     }
-    if (data && data.stop_reason === 'refusal') return fail(422, 'refused', 'The tutor declined that request.', origin, env);
 
-    // Thinking blocks can come first, so pick text blocks by type, not position.
-    const text = ((data && data.content) || []).filter(b => b && b.type === 'text').map(b => b.text || '').join('').trim();
-    if (!text) return fail(502, 'empty', 'The tutor sent an empty answer.', origin, env);
-    return json({ text, stop_reason: data.stop_reason || null }, 200, origin, env);
+    const blocked = data && data.promptFeedback && data.promptFeedback.blockReason;
+    const cand = ((data && data.candidates) || [])[0] || null;
+    const finish = cand && cand.finishReason;
+    const REFUSED = ['SAFETY', 'RECITATION', 'BLOCKLIST', 'PROHIBITED_CONTENT', 'SPII', 'IMAGE_SAFETY'];
+    // Thought parts (if any) are not the answer, so keep only the plain text parts.
+    const outParts = (cand && cand.content && cand.content.parts) || [];
+    const text = outParts.filter(p => p && typeof p.text === 'string' && !p.thought).map(p => p.text).join('').trim();
+    if (!text) {
+      if (blocked || REFUSED.includes(finish)) return fail(422, 'refused', 'The tutor declined that request.', origin, env);
+      return fail(502, 'empty', 'The tutor sent an empty answer.', origin, env);
+    }
+    const stop = finish === 'MAX_TOKENS' ? 'max_tokens' : finish === 'STOP' ? 'end_turn' : (finish ? String(finish).toLowerCase() : null);
+    return json({ text, stop_reason: stop }, 200, origin, env);
   },
 };
