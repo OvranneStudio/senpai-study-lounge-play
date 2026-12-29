@@ -72,7 +72,7 @@ function offlineLesson(material) {
     const part = sents.slice(i, i + 3);
     segs.push({ heading: part[0].slice(0, 38), points: part.map(s => s.slice(0, 58)), lines: part.map(t => ({ text: t, expr: 'explaining' })), check: null });
   }
-  if (!segs.length) segs.push({ heading: String(material).slice(0, 38), points: [String(material).slice(0, 58)], lines: [{ text: "I can only really teach this on claude.ai, where I can think it through properly~", expr: 'pout' }], check: null });
+  if (!segs.length) segs.push({ heading: String(material).slice(0, 38), points: [String(material).slice(0, 58)], lines: [{ text: "My notes aren't loading right now… try this lesson again in a bit~", expr: 'pout' }], check: null });
   return { v: 2, id: 'L' + Date.now(), kind: 'notes', title: segs[0].heading, segments: segs, quizzes: { 1: [], 2: [], 3: [] }, flashcards: [], teachBack: '' };
 }
 
@@ -210,7 +210,7 @@ The student is explaining the key idea of the lesson "${S.lecture.title}" back t
 Their answer: """${ans.slice(0, 1500)}"""
 Grade their understanding 0-3 (0 = wrong, 1 = shaky, 2 = good, 3 = excellent). Reply in character in 2-4 short spoken sentences: praise what's right, fix anything wrong or missing clearly. ${LINE_RULES}
 Return ONLY JSON: {"score":2,"reply":"...","expr":"impressed"}`, { tier: 'default' });
-    } catch (e) { r = { score: 2, reply: "I can't grade properly outside claude.ai, but I could tell you tried~", expr: 'wink' }; }
+    } catch (e) { r = { score: 2, reply: "I can't grade properly right now, but I could tell you tried~", expr: 'wink' }; }
     const sc = clamp(+r.score || 0, 0, 3);
     if (sc >= 2) { hop(); emote('heart'); }
     addYen([20, 60, 140, 240][sc]); addBond([0, 2, 5, 9][sc]);
@@ -467,7 +467,7 @@ const chatHistory = [];
 // no AI here (localhost or offline): one notice in the dialogue box instead of a reply to every message; the input stays usable
 function chatOffline() {
   const el = $('chatOffline');
-  el.textContent = `${TUTORS[S.tutor].name} can only chat on claude.ai. Lessons, quizzes and gacha still work here.`;
+  el.textContent = `${TUTORS[S.tutor].name} can't chat right now. Gacha and saved lessons still work here.`;
   el.classList.remove('hidden'); el.onclick = (e) => e.stopPropagation();
   clearTimeout(el._t); el._t = setTimeout(() => el.classList.add('hidden'), 6000);
 }

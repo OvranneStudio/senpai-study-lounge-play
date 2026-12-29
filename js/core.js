@@ -111,9 +111,13 @@ let AI = null, VOICE = null, aiImages = false;
 const capsReady = (async () => {
   await null;
   const use = window.claude && typeof window.claude.use === 'function' ? window.claude.use : null;
-  if (!use) return;
+  if (!use) { // GitHub Pages: no window.claude, so use our own Cloudflare Worker if WORKER_URL is set
+    if (workerConfigured()) { AI = workerAI; aiImages = true; }
+    return;
+  }
   try { AI = await use('sample'); } catch (e) { AI = null; }
   try { if (AI && AI.limits) { const lim = await AI.limits(); aiImages = !!(lim && lim.images); } } catch (e) {}
+  if (!AI && workerConfigured()) { AI = workerAI; aiImages = true; } // GitHub Pages: our own Cloudflare Worker (Claude Haiku 5.5)
   try {
     VOICE = await use('tts');
     if (VOICE) VOICE.onState(({ state: st, reason }) => {
@@ -124,9 +128,78 @@ const capsReady = (async () => {
   renderVoiceUi();
 })();
 
+// Your Cloudflare Worker (see worker/SETUP.md). Paste the URL wrangler prints after deploy, e.g. https://senpai-study-ai.<your-subdomain>.workers.dev
+const WORKER_URL = '';
+const workerConfigured = () => /^https:\/\/[^\s]+/.test(WORKER_URL) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?/.test(WORKER_URL);
+const workerAI = { worker: true }; // marks "AI is available through the Worker" for checks like chat's if (!AI)
+
+// random ID kept in this browser, so the Worker can give each player a daily limit
+function playerId() {
+  let id = load('playerId', '');
+  if (!/^[A-Za-z0-9_-]{8,64}$/.test(id)) {
+    id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2)).replace(/[^A-Za-z0-9_-]/g, '');
+    store('playerId', id);
+  }
+  return id;
+}
+function blobToBase64(blob) {
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload = () => res(String(fr.result).split(',')[1] || '');
+    fr.onerror = () => rej(fr.error);
+    fr.readAsDataURL(blob);
+  });
+}
+let aiNoticeAt = 0;
+// friendly in-character notice when the Worker says no (daily limit, busy, offline)
+function aiNotice(code) {
+  if (Date.now() - aiNoticeAt < 20000) return;
+  aiNoticeAt = Date.now();
+  const name = (typeof TUTORS !== 'undefined' && TUTORS[S.tutor] && TUTORS[S.tutor].name) || 'Senpai';
+  const msg = code === 'daily_limit'
+    ? `${name} has used up today's tutoring time~ Come back tomorrow and we'll pick up where we left off.`
+    : `${name} can't reach her notes right now… check your connection and try again in a bit~`;
+  try { if (typeof toast === 'function') toast(msg); else console.warn(msg); } catch (e) {}
+}
+
+async function aiViaWorker(prompt, { tier, images, onText, json }) {
+  const body = { prompt: String(prompt), tier };
+  if (images && images.length) {
+    body.images = [];
+    for (const img of images.slice(0, 6)) {
+      const blob = img instanceof Blob ? img : null;
+      if (blob) body.images.push({ media_type: blob.type || 'image/jpeg', data: await blobToBase64(blob) });
+      else if (typeof img === 'string') body.images.push({ media_type: 'image/jpeg', data: img });
+    }
+  }
+  let res;
+  try {
+    res = await fetch(WORKER_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Player-Id': playerId() },
+      body: JSON.stringify(body),
+    });
+  } catch (e) {
+    aiNotice('network');
+    throw Object.assign(new Error('unavailable'), { code: 'unavailable' });
+  }
+  let data = null;
+  try { data = await res.json(); } catch (e) {}
+  if (!res.ok || !data || typeof data.text !== 'string') {
+    const code = (data && data.error && data.error.code) || (res.status === 429 ? 'daily_limit' : 'unavailable');
+    aiNotice(code);
+    // 'unavailable' lets the existing offline fallbacks (offline lesson, retry buttons) kick in
+    throw Object.assign(new Error(code), { code: 'unavailable', reason: code });
+  }
+  const text = data.text.trim();
+  if (onText) { try { onText(text); } catch (e) {} }
+  return json ? parseJsonLoose(text) : text;
+}
+
 async function ai(prompt, { tier = 'default', images = null, onText = null, json = true } = {}) {
   await capsReady;
   if (!AI) throw Object.assign(new Error('unavailable'), { code: 'unavailable' });
+  if (AI === workerAI) return aiViaWorker(prompt, { tier, images, onText, json });
   const opts = { modelTier: tier, cache: false };
   if (images && images.length && aiImages) opts.images = images;
   if (onText) opts.onText = onText;
