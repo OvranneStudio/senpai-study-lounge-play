@@ -108,6 +108,11 @@
       } catch (e) {}
       if (my !== seq) return;
     }
+    // GitHub copy with the Worker set up: lines with no clip (AI lessons, chat) get a live Gemini voice (js/tts.js)
+    if (typeof senpaiWorkerTts === 'function') {
+      try { if (await senpaiWorkerTts(text, girl, () => my !== seq)) return; } catch (e) {}
+      if (my !== seq) return;
+    }
     // Aoi's base voice is Claude's built-in voice, which only exists on claude.ai. Anywhere else (GitHub copy,
     // offline file) the only stand-in is the browser's robot voice, so a line with no clip stays text-only there.
     await Promise.race([capsReady, sleep(1500)]);

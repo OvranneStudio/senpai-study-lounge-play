@@ -1,0 +1,26 @@
+# Senpai Study Lounge AI proxy
+name = "senpai-study-ai"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+DAILY_LIMIT = "30"        # AI requests per player per day
+DAILY_IP_LIMIT = "150"    # AI requests per IP address per day (a school or dorm shares one IP)
+ALLOWED_ORIGINS = "https://ovrannestudio.github.io"
+MODEL = "claude-haiku-5-5"
+EFFORT = "low"            # low | medium | high
+MAX_TOKENS = "8000"
+
+# Voices (Gemini TTS, free tier). The key is set with: npx wrangler secret put GEMINI_API_KEY
+TTS_MODEL = "gemini-3.8-flash-lite-tts"
+TTS_DAILY_LIMIT = "400"     # spoken sentences per player per day
+TTS_DAILY_IP_LIMIT = "2000"  # spoken sentences per IP address per day
+
+# Fill in the id printed by: npx wrangler kv namespace create LIMITS
+[[kv_namespaces]]
+binding = "LIMITS"
+id = "PASTE_KV_NAMESPACE_ID_HERE"
+
+# The API keys are NOT stored here. Set them with:
+#   npx wrangler secret put ANTHROPIC_API_KEY
+#   npx wrangler secret put GEMINI_API_KEY
