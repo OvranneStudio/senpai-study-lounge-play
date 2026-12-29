@@ -123,6 +123,7 @@ const TTS_TIMEOUT_MS = 30000;
 const TTS_MAX_BODY = 16 * 1024;
 
 function b64ToBytes(b64) {
+  if (Uint8Array.fromBase64) return Uint8Array.fromBase64(String(b64)); // cheaper on the Worker's CPU budget
   const bin = atob(String(b64).replace(/\s+/g, ''));
   const out = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
@@ -148,6 +149,72 @@ function pcmToWav(pcm, sampleRate = 24000, channels = 1, bits = 16) {
 function rateFromMime(mime) {
   const m = /rate=(\d+)/i.exec(mime || '');
   return m ? parseInt(m[1], 10) : 24000;
+}
+
+// What a Gemini 429 means: a per-minute or per-day cap, its size, and how long to wait.
+function quotaInfo(data) {
+  const err = (data && data.error) || {};
+  const details = Array.isArray(err.details) ? err.details : [];
+  let scope = '', limit = 0, retry = 0;
+  for (const d of details) {
+    for (const v of (d && d.violations) || []) {
+      const id = String(v.quotaId || '') + ' ' + String(v.quotaMetric || '');
+      const sc = /per.?day/i.test(id) ? 'day' : /per.?minute/i.test(id) ? 'minute' : '';
+      if (sc && scope !== 'day') { scope = sc; limit = parseInt(v.quotaValue, 10) || 0; }
+    }
+    const m = /^([\d.]+)s$/.exec(String((d && d.retryDelay) || ''));
+    if (m) retry = Math.ceil(parseFloat(m[1]));
+  }
+  const msg = String(err.message || '');
+  if (!limit) { const m = /limit:\s*(\d+)/i.exec(msg); if (m) limit = parseInt(m[1], 10); }
+  if (!scope) scope = /per.?day/i.test(msg) || retry > 120 ? 'day' : retry ? 'minute' : '';
+  if (scope === 'day' && retry <= 120) retry = secsToPacificMidnight(); // Google resets daily quotas at midnight Pacific
+  if (!retry) retry = 20;
+  return { scope, limit, retry_after: retry };
+}
+function secsToPacificMidnight() {
+  try {
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hourCycle: 'h23', hour: 'numeric', minute: 'numeric', second: 'numeric' }).formatToParts(new Date()).map(x => [x.type, x.value]));
+    return 86400 - ((+p.hour) * 3600 + (+p.minute) * 60 + (+p.second));
+  } catch (e) { return 3600; }
+}
+
+// Reads Gemini's streamed reply (server-sent events) and yields raw 16-bit PCM chunks.
+async function* pcmChunks(stream) {
+  const reader = stream.getReader(), dec = new TextDecoder();
+  let buf = '';
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      buf += done ? dec.decode() + '\n' : dec.decode(value, { stream: true });
+      let nl;
+      while ((nl = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, nl).trim(); buf = buf.slice(nl + 1);
+        if (!line.startsWith('data:')) continue;
+        let ev; try { ev = JSON.parse(line.slice(5)); } catch (e) { continue; }
+        if (ev.error) throw new Error('gemini stream error ' + ev.error.code);
+        const cand = ((ev.candidates) || [])[0] || {};
+        for (const p of ((cand.content && cand.content.parts) || [])) {
+          const inl = p && (p.inlineData || p.inline_data);
+          if (!inl || !inl.data) continue;
+          let bytes = b64ToBytes(inl.data), rate = rateFromMime(inl.mimeType || inl.mime_type);
+          if (isWav(bytes)) { // not expected when streaming, but strip the header just in case
+            const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+            let off = 12;
+            while (off + 8 <= bytes.length) {
+              const id = String.fromCharCode(...bytes.subarray(off, off + 4)), len = v.getUint32(off + 4, true);
+              if (id === 'fmt ') rate = v.getUint32(off + 12, true);
+              if (id === 'data') { bytes = bytes.subarray(off + 8, Math.min(bytes.length, off + 8 + len)); break; }
+              off += 8 + len + (len & 1);
+            }
+          }
+          if (bytes.length) yield { bytes, rate };
+        }
+        if (cand.finishReason && cand.finishReason !== 'STOP') { console.log('gemini tts stream ended early', cand.finishReason); throw new Error('ended early'); }
+      }
+      if (done) return;
+    }
+  } finally { try { reader.cancel().catch(() => {}); } catch (e) {} }
 }
 
 async function handleTts(request, env, origin) {
@@ -197,24 +264,54 @@ async function handleTts(request, env, origin) {
     },
   };
 
+  // stream: true -> send raw PCM as Gemini makes it, so the game can start playing before the whole line is ready
+  const stream = body.stream === true;
   let upstream;
   try {
-    upstream = await fetch(GEMINI_BASE + model + ':generateContent', {
+    upstream = await fetch(GEMINI_BASE + model + (stream ? ':streamGenerateContent?alt=sse' : ':generateContent'), {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
       body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(TTS_TIMEOUT_MS),
+      signal: AbortSignal.timeout(stream ? 90000 : TTS_TIMEOUT_MS),
     });
   } catch (e) {
     return fail(504, 'tts_unavailable', 'The voice took too long.', origin, env);
   }
+  if (stream && upstream.ok && upstream.body) {
+    const gen = pcmChunks(upstream.body);
+    let first;
+    try { first = await gen.next(); } catch (e) { first = { done: true }; }
+    if (first.done) return fail(502, 'tts_unavailable', 'The voice came back empty.', origin, env);
+    let pending = first.value.bytes;
+    const out = new ReadableStream({
+      async pull(c) {
+        if (pending) { c.enqueue(pending); pending = null; return; }
+        const n = await gen.next(); // an error here breaks the stream, so the game won't cache half a line
+        if (n.done) c.close(); else c.enqueue(n.value.bytes);
+      },
+      cancel() { gen.return(); },
+    });
+    return new Response(out, {
+      status: 200,
+      headers: {
+        'Content-Type': 'audio/l16;rate=' + first.value.rate,
+        'Cache-Control': 'no-store, no-transform',
+        'X-TTS-Voice': voice,
+        'Access-Control-Expose-Headers': 'X-TTS-Voice',
+        ...corsHeaders(origin, env),
+      },
+    });
+  }
   let data = null;
   try { data = await upstream.json(); } catch (e) {}
+  if (Array.isArray(data)) data = data[0] || null;
   if (!upstream.ok) {
     const status = data && data.error && data.error.status;
     console.log('gemini tts error', upstream.status, status);
     if (upstream.status === 429 || status === 'RESOURCE_EXHAUSTED') {
-      return fail(429, 'tts_quota', 'The free voice quota is used up for now.', origin, env, { 'Retry-After': '60' });
+      const q = quotaInfo(data);
+      console.log('gemini tts quota', JSON.stringify(q));
+      return json({ error: { code: 'tts_quota', message: 'The free voice quota is used up for now.', ...q } }, 429, origin, env, { 'Retry-After': String(q.retry_after) });
     }
     if (upstream.status === 401 || upstream.status === 403 || status === 'UNAUTHENTICATED' || status === 'PERMISSION_DENIED') {
       return fail(502, 'tts_unavailable', 'The voice server key was rejected.', origin, env);

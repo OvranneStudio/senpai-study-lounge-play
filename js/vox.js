@@ -96,7 +96,8 @@
     if (!S.voiceOn || voiceLang() === 'ja' || !t) return sp(text);
     stopSpeech(); const my = seq, girl = S.tutor;
     await Promise.race([ready, sleep(1500)]);
-    const m = await Promise.race([loadGirl(girl), sleep(2500).then(() => clips[girl] || {})]);
+    // with live voices on, wait a little longer for her recorded clips (~5-7 MB) so a recorded line doesn't use up the free live quota
+    const m = await Promise.race([loadGirl(girl), sleep(typeof senpaiWorkerTts === 'function' && (PACKS[girl] || []).length ? 6000 : 2500).then(() => clips[girl] || {})]);
     if (my !== seq) return;
     const b = lookup(m, text);
     if (b) { const ok = await playClip(b, my); if (ok !== false || my !== seq) return; } // a clip that won't play falls back below
@@ -109,7 +110,9 @@
       if (my !== seq) return;
     }
     // GitHub copy with the Worker set up: lines with no clip (AI lessons, chat) get a live Gemini voice (js/tts.js)
-    if (typeof senpaiWorkerTts === 'function') {
+    // (skipped when her clips are still downloading: recorded lines shouldn't burn the daily live-voice quota)
+    const clipsMissing = !clips[girl] && (PACKS[girl] || []).length > 0;
+    if (!b && !clipsMissing && typeof senpaiWorkerTts === 'function') {
       try { if (await senpaiWorkerTts(text, girl, () => my !== seq)) return; } catch (e) {}
       if (my !== seq) return;
     }

@@ -207,6 +207,24 @@ console.log('--- /tts route');
   const empty = await req('/tts', SITE, { text: 'Empty', tutor: 'aoi' }, { pid: 'tts-quota-01', ip: '4.4.4.1' });
   check('gemini no audio -> tts_unavailable', empty.status === 502 && (await empty.json()).error.code === 'tts_unavailable');
   geminiReply = null;
+
+  // quota details and streaming
+  geminiReply = () => new Response(JSON.stringify({ error: { code: 429, status: 'RESOURCE_EXHAUSTED', message: 'quota', details: [
+    { violations: [{ quotaMetric: 'generativelanguage.googleapis.com/generate_content_free_tier_requests', quotaId: 'GenerateRequestsPerMinutePerProjectPerModel-FreeTier', quotaValue: '3' }] }, { retryDelay: '27.2s' }] } }), { status: 429 });
+  const e1 = (await (await req('/tts', SITE, { text: 'Quota', tutor: 'aoi', stream: true }, { e: { ...env, LIMITS: null } })).json()).error;
+  check('minute quota details', e1.scope === 'minute' && e1.limit === 3 && e1.retry_after === 28, JSON.stringify(e1));
+  geminiReply = () => new Response(JSON.stringify({ error: { code: 429, status: 'RESOURCE_EXHAUSTED', message: 'quota', details: [
+    { violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', quotaValue: '10' }] }, { retryDelay: '30s' }] } }), { status: 429 });
+  const e2 = (await (await req('/tts', SITE, { text: 'Quota', tutor: 'aoi' }, { e: { ...env, LIMITS: null } })).json()).error;
+  check('day quota details', e2.scope === 'day' && e2.limit === 10, JSON.stringify(e2));
+  const ev = (u, extra = {}) => 'data: ' + JSON.stringify({ candidates: [{ content: { parts: [{ inlineData: { mimeType: 'audio/l16; rate=24000; channels=1', data: b64(u) } }] }, ...extra }] }) + '\r\n\r\n';
+  geminiReply = () => { const all = new TextEncoder().encode(ev(pcm.subarray(0, 1000)) + ev(pcm.subarray(1000), { finishReason: 'STOP' })); return new Response(new ReadableStream({ start(c) { c.enqueue(all.subarray(0, 700)); c.enqueue(all.subarray(700)); c.close(); } })); };
+  const sr = await req('/tts', SITE, { text: 'Stream me.', tutor: 'aoi', stream: true }, { e: { ...env, LIMITS: null } });
+  check('stream url', lastGemini.url.endsWith(':streamGenerateContent?alt=sse'), lastGemini.url);
+  check('stream pcm bytes', sr.headers.get('content-type') === 'audio/l16;rate=24000' && Buffer.from(await sr.arrayBuffer()).equals(Buffer.from(pcm)));
+  geminiReply = () => new Response('data: ' + JSON.stringify({ candidates: [{ finishReason: 'OTHER' }] }) + '\n\n');
+  check('empty stream -> 502', (await req('/tts', SITE, { text: 'Empty', tutor: 'aoi', stream: true }, { e: { ...env, LIMITS: null } })).status === 502);
+  geminiReply = null;
 }
 
 console.log(`\n${pass} passed, ${fails} failed`);
