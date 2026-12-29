@@ -19,7 +19,7 @@ TTS_DAILY_IP_LIMIT = "2000"  # spoken sentences per IP address per day
 # Fill in the id printed by: npx wrangler kv namespace create LIMITS
 [[kv_namespaces]]
 binding = "LIMITS"
-id = "PASTE_KV_NAMESPACE_ID_HERE"
+id = "39e7d5d35a264efc908cf8e51c8cdb0d"
 
 # The only API key is NOT stored here. Set it with:
 #   npx wrangler secret put GEMINI_API_KEY

@@ -129,7 +129,7 @@ const capsReady = (async () => {
 })();
 
 // Your Cloudflare Worker (see worker/SETUP.md). Paste the URL wrangler prints after deploy, e.g. https://senpai-study-ai.<your-subdomain>.workers.dev
-const WORKER_URL = '';
+const WORKER_URL = 'https://senpai-study-ai.ovrannestudio.workers.dev';
 const workerConfigured = () => /^https:\/\/[^\s]+/.test(WORKER_URL) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?/.test(WORKER_URL);
 const workerAI = { worker: true }; // marks "AI is available through the Worker" for checks like chat's if (!AI)
 
