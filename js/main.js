@@ -170,9 +170,9 @@ $('devAll').onclick = () => {
   S.owned = add(S.owned, ids(OUTFITS, MAJOR_OUTFITS)); save.owned();
   S.swims = add(S.swims, ids(SWIMSUITS)); store('swimsuitsSeen', S.swims);
   S.nights = add(S.nights || [], ids(L('NIGHTWEAR'), L('AOI_VAL'))); store('nights', S.nights);
-  S.rinOwned = add(S.rinOwned, ids(L('RIN_WEAR'), L('RIN_MAJOR'))); store('rinOwned', S.rinOwned);
+  S.rinOwned = add(S.rinOwned, ids(L('RIN_OUTFITS'), L('RIN_WEAR'), L('RIN_MAJOR'))); store('rinOwned', S.rinOwned);
   S.rinNights = add(S.rinNights, ids(L('RIN_WEAR'))); store('rinNights', S.rinNights);
-  S.mioOwned = add(S.mioOwned, ids(L('MIO_SWIMSUITS'), L('MIO_NIGHTWEAR'), L('MIO_VAL'), L('MIO_MAJOR'))); store('mioOwned', S.mioOwned);
+  S.mioOwned = add(S.mioOwned, ids(L('MIO_OUTFITS'), L('MIO_SWIMSUITS'), L('MIO_NIGHTWEAR'), L('MIO_VAL'), L('MIO_MAJOR'))); store('mioOwned', S.mioOwned);
   S.beachSeen = true; store('beachSeen', true); S.rinBeachSeen = true; store('rinBeachSeen', true); S.mioBeachSeen = true; store('mioBeachSeen', true);
   GIFTS.forEach(g => { S.giftInv[g.id] = Math.max(S.giftInv[g.id] || 0, 3); }); store('giftInv', S.giftInv);
   store('giftsPulled', GIFTS.map(g => g.id));

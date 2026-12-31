@@ -170,10 +170,13 @@ function renderMainShop() {
         <b>${seen ? esc(g.name) : '???'}</b><span class="meta ${locked ? 'lock' : ''}">${locked ? `In the pool at Lv ${g.tier} · ${esc(BOND_TIERS[g.tier].name)}` : n ? `Given ×${n}` : seen ? 'Not given yet' : 'In the pool'}</span></div>`;
     }).join('');
   } else if (shopTab === 'outfits') {
-    html = OUTFITS.filter(o => o.tier > 0).map(o => {
-      const own = S.owned.includes(o.id), locked = o.tier > t;
+    const list = isMio() ? MIO_OUTFITS : isRin() ? RIN_OUTFITS : OUTFITS;
+    const ownedList = isMio() ? S.mioOwned : isRin() ? S.rinOwned : S.owned;
+    const curWear = isMio() ? S.mioOutfit : isRin() ? S.rinOutfit : S.outfit;
+    html = list.filter(o => o.tier > 0).map(o => {
+      const own = ownedList.includes(o.id), locked = o.tier > t;
       return `<div class="item ${locked ? 'locked' : ''}"><div class="art tall"><img src="${o.sprite}" alt="" loading="lazy" decoding="async" style="${locked ? 'filter:brightness(0) opacity(.35)' : ''}"></div>
-        <b>${esc(o.name)}</b>${locked ? `<span class="meta lock">Lv ${o.tier} · ${esc(BOND_TIERS[o.tier].name)}</span>` : own ? `<button type="button" class="btn sm" data-wear="${o.id}">${S.outfit === o.id ? 'Wearing' : 'Wear'}</button>` : `<button type="button" class="btn-primary sm" data-buy-outfit="${o.id}" ${S.yen < o.price ? 'disabled' : ''}>${YEN(o.price)}</button>`}</div>`;
+        <b>${esc(o.name)}</b>${locked ? `<span class="meta lock">Lv ${o.tier} · ${esc(BOND_TIERS[o.tier].name)}</span>` : own ? `<button type="button" class="btn sm" data-wear="${o.id}">${curWear === o.id ? 'Wearing' : 'Wear'}</button>` : `<button type="button" class="btn-primary sm" data-buy-outfit="${o.id}" ${S.yen < o.price ? 'disabled' : ''}>${YEN(o.price)}</button>`}</div>`;
     }).join('');
   } else {
     const kind = 'beach';
@@ -220,8 +223,11 @@ function giveGift(id) {
   showLine(first && isAoi() ? g.line : L('gift'), { expr: 'blush', onNext: resume || null });
 }
 function buyOutfit(id) {
-  const o = OUTFITS.find(x => x.id === id); if (!o || S.yen < o.price || S.owned.includes(id)) return;
-  addYen(-o.price); S.owned.push(id); save.owned();
+  const o = [...OUTFITS, ...RIN_OUTFITS, ...MIO_OUTFITS].find(x => x.id === id);
+  const ownList = id.startsWith('mio-') ? S.mioOwned : id.startsWith('rin-') ? S.rinOwned : S.owned;
+  if (!o || S.yen < o.price || ownList.includes(id)) return;
+  addYen(-o.price); ownList.push(id);
+  if (id.startsWith('mio-')) store('mioOwned', S.mioOwned); else if (id.startsWith('rin-')) store('rinOwned', S.rinOwned); else save.owned();
   closeModals(); wearOutfit(id, o.reveal);
   addBond(12);
 }
@@ -230,7 +236,7 @@ function buyOutfit(id) {
 const isSwim = (id) => /^swim-/.test(id || '');
 function landOutfit() { const o = load('landOutfit', OUTFITS[0].id); return isSwim(o) ? OUTFITS[0].id : o; }
 function wearRin(id, line) {
-  if (S.rinOutfit === id || (id !== 'rin-base' && !S.rinOwned.includes(id) && !S.rinNights.includes(id))) return;
+  if (S.rinOutfit === id || (id !== 'rin-base' && id !== 'rin-teacher' && !S.rinOwned.includes(id) && !S.rinNights.includes(id))) return;
   const resume = onNextFn, from = S.rinOutfit;
   S.rinOutfit = id; store('rinOutfit', id); renderWardrobe();
   changingRoom(from, () => { shy(); heartsUp(3); setExpr('blush'); showLine(line || (typeof outfitReaction === 'function' && outfitReaction(id)) || L('outfit'), { expr: 'blush', onNext: resume || null }); });
@@ -254,8 +260,12 @@ function wearOutfit(id, line) {
 }
 function renderWardrobe() {
   if (!isAoi()) {
-    const mine = isMio() ? [{ id: 'mio-base', name: 'Library look', sprite: TUTORS.mio.sprite }, ...[...MIO_SWIMSUITS, ...MIO_NIGHTWEAR, ...MIO_VAL, ...MIO_MAJOR].filter(x => S.mioOwned.includes(x.id))] : [{ id: 'rin-base', name: 'Lab look', sprite: TUTORS.rin.sprite }, ...[...RIN_WEAR, ...RIN_MAJOR].filter(x => S.rinOwned.includes(x.id) || S.rinNights.includes(x.id))];
-    $('wardrobeList').innerHTML = mine.map(o => `<button type="button" class="tile ${(isMio() ? S.mioOutfit : S.rinOutfit) === o.id ? 'on' : ''} ${wearLock(o.id) ? 'locked-wear' : ''}" data-wear="${o.id}"><img src="${o.sprite}" alt="" loading="lazy">${esc(o.name)}${wearLock(o.id) ? wearLockBadge(o.id) : ''}</button>`).join('');
+    const mine = isMio()
+      ? [{ id: 'mio-base', name: 'Teacher', sprite: TUTORS.mio.sprite }, ...MIO_OUTFITS.filter(x => S.mioOwned.includes(x.id)), ...[...MIO_SWIMSUITS, ...MIO_NIGHTWEAR, ...MIO_VAL, ...MIO_MAJOR].filter(x => S.mioOwned.includes(x.id))]
+      : [{ id: 'rin-base', name: 'Lab look', sprite: TUTORS.rin.sprite }, ...RIN_OUTFITS.filter(x => x.tier === 0 || S.rinOwned.includes(x.id)), ...[...RIN_WEAR, ...RIN_MAJOR].filter(x => S.rinOwned.includes(x.id) || S.rinNights.includes(x.id))];
+    const lockedOut = (isMio() ? MIO_OUTFITS : RIN_OUTFITS).filter(o => o.tier > 0 && !(isMio() ? S.mioOwned : S.rinOwned).includes(o.id));
+    $('wardrobeList').innerHTML = mine.map(o => `<button type="button" class="tile ${(isMio() ? S.mioOutfit : S.rinOutfit) === o.id ? 'on' : ''} ${wearLock(o.id) ? 'locked-wear' : ''}" data-wear="${o.id}"><img src="${o.sprite}" alt="" loading="lazy">${esc(o.name)}${wearLock(o.id) ? wearLockBadge(o.id) : ''}</button>`).join('')
+      + lockedOut.map(o => `<button type="button" class="tile locked" data-shop-tab="outfits"><img src="${o.sprite}" alt="" loading="lazy" style="filter:brightness(0) opacity(.5)">${esc(o.name)}<span class="lock">${o.tier > tierOf() ? `Lv ${o.tier}` : 'In the shop'}</span></button>`).join('');
     $('locationList').innerHTML = LOCATIONS.map(l => `<button type="button" class="${S.location === l.id ? 'on' : ''}" data-loc="${l.id}" ${(l.needsEvent && !placeSeen(l.id)) || l.soon ? 'disabled' : ''}><span>${esc(l.name)}</span><small>${l.soon ? 'Not open yet' : l.needsEvent && !placeSeen(l.id) ? (l.id === 'beach' ? 'Unlocks with the beach episode' : 'Unlocks with the storm night') : ''}</small></button>`).join('');
     $('timeList').innerHTML = [['auto', 'Real time'], ['morning', 'Morning'], ['sunset', 'Sunset'], ['night', 'Night']].map(([k, n]) => `<button type="button" class="${S.timeMode === k ? 'on' : ''}" data-time="${k}">${n}</button>`).join('');
     return;

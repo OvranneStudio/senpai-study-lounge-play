@@ -12,7 +12,7 @@ const BANNER_SCHEDULE = {
     swim: { title: 'Summer Swimsuit Gacha', img: 'banners/swim.webp', feature: ['swim-b3', 'swim-ur1', 'swim-b4'],
       pool: { 'swim-a1': 'R', 'swim-a2': 'R', 'swim-a3': 'R', 'swim-a4': 'R', 'swim-a5': 'R', 'swim-b1': 'SR', 'swim-b2': 'SR', 'swim-b5': 'SR', 'swim-b3': 'SSR', 'swim-b4': 'SSR', 'swim-ur1': 'UR' } /* Ryan, Dec 26: 5 R, 3 SR, 2 SSR, 1 UR */ },
     rinswim: { title: "Rin's Swimsuit Gacha", img: 'rin/banners/swim.webp', feature: ['rin-swim-b3', 'rin-swim-b1', 'rin-swim-ur1'],
-      pool: { 'rin-swim-a1': 'R', 'rin-swim-a2': 'R', 'rin-swim-a3': 'R', 'rin-swim-a4': 'R', 'rin-swim-b1': 'SR', 'rin-swim-b2': 'SR', 'rin-swim-b3': 'SR', 'rin-swim-b4': 'SSR', 'rin-swim-b5': 'SSR', 'rin-swim-ur1': 'UR' } },
+      pool: { 'rin-swim-a1': 'R', 'rin-swim-a2': 'R', 'rin-swim-a3': 'R', 'rin-swim-a4': 'R', 'rin-swim-a5': 'R', 'rin-swim-b1': 'SR', 'rin-swim-b2': 'SR', 'rin-swim-b3': 'SR', 'rin-swim-b4': 'SSR', 'rin-swim-b5': 'SSR', 'rin-swim-ur1': 'UR' } },
     rinnight: { title: "Rin's Nightwear Gacha", img: 'rin/banners/night.webp', feature: ['rin-night-b4', 'rin-night-b5', 'rin-night-ur1'],
       pool: { 'rin-night-a1': 'R', 'rin-night-a2': 'R', 'rin-night-a3': 'R', 'rin-night-a4': 'R', 'rin-night-b1': 'SR', 'rin-night-b2': 'SR', 'rin-night-b3': 'SR', 'rin-night-b4': 'SSR', 'rin-night-b5': 'SSR', 'rin-night-ur1': 'UR' } },
     night: { title: 'Nightwear Gacha', img: 'banners/night.webp',
@@ -24,7 +24,7 @@ const BANNER_SCHEDULE = {
 // one combined beach banner for all three girls: the swim/rinswim pools above are its parts (Aoi's beach-date pull still uses swim)
 { const m = BANNER_SCHEDULE['2026-12'];
   m.beach = { title: 'Summer Beach Gacha', img: 'banners/beach.webp', feature: ['swim-ur1', 'rin-swim-ur1', 'mio-swim-ur1'],
-    pool: { ...m.swim.pool, ...m.rinswim.pool, 'mio-swim-a1': 'R', 'mio-swim-a2': 'R', 'mio-swim-a3': 'R', 'mio-swim-a4': 'R', 'mio-swim-b1': 'SR', 'mio-swim-b2': 'SSR', 'mio-swim-b3': 'SR', 'mio-swim-b4': 'SSR', 'mio-swim-ur1': 'UR' } }; }
+    pool: { ...m.swim.pool, ...m.rinswim.pool, 'mio-swim-a1': 'R', 'mio-swim-a2': 'R', 'mio-swim-a3': 'R', 'mio-swim-a4': 'R', 'mio-swim-a5': 'R', 'mio-swim-b1': 'SR', 'mio-swim-b2': 'SSR', 'mio-swim-b3': 'SR', 'mio-swim-b4': 'SSR', 'mio-swim-b5': 'SR', 'mio-swim-ur1': 'UR' } }; }
 // one combined nightwear banner for all three girls (like the beach): Aoi's night, Rin's rinnight and Momo's mio-night pools; each item goes to its owner's closet
 { const m = BANNER_SCHEDULE['2026-12'];
   m.nightall = { title: 'Nightwear Gacha', img: 'banners/nightall.webp', pool: { ...m.night.pool, ...m.rinnight.pool, 'mio-night-a1': 'R', 'mio-night-a2': 'R', 'mio-night-a3': 'R', 'mio-night-a4': 'R', 'mio-night-b1': 'SR', 'mio-night-b2': 'SR', 'mio-night-b3': 'SR', 'mio-night-b4': 'SSR', 'mio-night-b5': 'SSR', 'mio-night-ur1': 'UR' } }; }

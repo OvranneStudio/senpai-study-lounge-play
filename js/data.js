@@ -167,6 +167,27 @@ const OUTFITS = [
     hint: "It's freezing lately. There's a winter coat in the shop… keep me warm?",
     reveal: "Warm, cozy, and all yours to study with. You'd better keep me company in this cold~" }
 ];
+const RIN_OUTFITS = [
+  { id: 'rin-teacher', name: 'Teacher', tier: 0, price: 0, sprite: 'sprites/rin-new-teacher.svg' },
+  { id: 'rin-cozy', name: 'Cozy cardigan', tier: 1, price: 600, sprite: 'sprites/rin-new-cozy.svg',
+    reveal: "A cardigan. Practical for a cold lecture hall. Stop staring." },
+  { id: 'rin-weekend', name: 'Weekend date', tier: 2, price: 1200, sprite: 'sprites/rin-new-weekend.svg',
+    reveal: "Casual attire. Don't call it a date unless you've finished your review." },
+  { id: 'rin-yukata', name: 'Festival yukata', tier: 3, price: 2000, sprite: 'sprites/rin-new-yukata.svg',
+    reveal: "A festival yukata. You wanted to see it, so look. Briefly." },
+  { id: 'rin-winter', name: 'Winter coat', tier: 4, price: 2800, sprite: 'sprites/rin-new-winter.svg',
+    reveal: "Warm enough for December. Walk faster or you'll freeze." }
+];
+const MIO_OUTFITS = [
+  { id: 'mio-cozy', name: 'Cozy cardigan', tier: 1, price: 600, sprite: 'sprites/mio-new-cozy.svg',
+    reveal: "So soft and warm~! Perfect for cozy study sessions together!" },
+  { id: 'mio-weekend', name: 'Weekend date', tier: 2, price: 1200, sprite: 'sprites/mio-new-weekend.svg',
+    reveal: "Ta-da! Weekend look~ Let's grab melon pan after we finish this chapter!" },
+  { id: 'mio-yukata', name: 'Festival yukata', tier: 3, price: 2000, sprite: 'sprites/mio-new-yukata.svg',
+    reveal: "A festival yukata! Do I look cute? Tell me honestly~" },
+  { id: 'mio-winter', name: 'Winter coat', tier: 4, price: 2800, sprite: 'sprites/mio-new-winter.svg',
+    reveal: "Bundled up with a scarf! Stay close so we don't catch a cold~" }
+];
 
 // the 8 majors share 4 outfit groups per girl (owner: only these 4 each; the per-major 8 sprites were removed, so keep these true)
 const MAJOR_GROUP = { nursing: 'medical', premed: 'medical', cs: 'tech', engineering: 'tech', biology: 'science', psychology: 'science', business: 'campus', undecided: 'campus' };
@@ -226,6 +247,7 @@ const RIN_SWIMSUITS = [
   { id: 'rin-swim-a2', name: 'Rash guard & clipboard', sprite: 'rin/swim/rin-swim-a2.webp', reveal: "A rash guard and a clipboard. I'm here for the lab sessions, not the sun." },
   { id: 'rin-swim-a3', name: 'Navy sailor bikini', sprite: 'rin/swim/rin-swim-a3.webp', reveal: "Navy sailor stripes. Yes, it's a bikini. No, you don't get a comment." },
   { id: 'rin-swim-a4', name: 'Crimson tank & shorts', sprite: 'rin/swim/rin-swim-a4.webp', reveal: "Crimson tank and shorts. It's comfortable. That is the only reason." },
+  { id: 'rin-swim-a5', name: 'Floral sunhat bikini', sprite: 'sprites/rin-new-a5.svg', reveal: "A sunhat and floral print. It keeps the glare off my notes. Stop grinning." },
   { id: 'rin-swim-b1', name: 'Black string bikini & sarong', sprite: 'rin/swim/rin-swim-b1.webp', reveal: "The sarong is for the sun. The string is for science. Keep your eyes on the sand." },
   { id: 'rin-swim-b2', name: 'Wine ring one-piece', sprite: 'rin/swim/rin-swim-b2.webp', reveal: "Wine-coloured ring one-piece. I chose it. Don't ask me to explain." },
   { id: 'rin-swim-b3', name: 'Lab coat & white bikini', sprite: 'rin/swim/rin-swim-b3.webp', reveal: "It's for research. Stop looking at the data like that." },
@@ -271,10 +293,13 @@ const MIO_SWIMSUITS = [
   { id: 'mio-swim-a2', name: 'Gingham string bikini', rar: 'R' },
   { id: 'mio-swim-a3', name: 'Striped bikini & shorts', rar: 'R' },
   { id: 'mio-swim-a4', name: 'Polka-dot ruffle bikini', rar: 'R' },
+  { id: 'mio-swim-a5', name: 'Floral sunhat bikini', rar: 'R' },
   { id: 'mio-swim-b1', name: 'Cardigan & strawberry bikini', rar: 'SR' },
   { id: 'mio-swim-b2', name: 'Melon Crush', rar: 'SSR', reveal: "W-watermelon... it's just watermelon, right? It's summer! ...Please don't look that hard." },
   { id: 'mio-swim-b3', name: 'Bookworm bikini', rar: 'SR' },
-  { id: 'mio-swim-b4', name: 'Cherry Crush', rar: 'SSR', reveal: "C-cherries on top... they're just cherries! ...Y-you can stop staring now. Or not. Maybe not~" }, { id: 'mio-swim-ur1', name: 'Pink Siren', rar: 'UR' }
+  { id: 'mio-swim-b4', name: 'Cherry Crush', rar: 'SSR', reveal: "C-cherries on top... they're just cherries! ...Y-you can stop staring now. Or not. Maybe not~" },
+  { id: 'mio-swim-b5', name: 'Sailor stripe bikini', rar: 'SR' },
+  { id: 'mio-swim-ur1', name: 'Pink Siren', rar: 'UR' }
 ].map(x => ({ ...x, sprite: `mio/swim/${x.id}.webp`, ...(/^mio-swim-(b2|b4|ur1)$/.test(x.id) ? { gacha: `mio/gacha/${x.id}.webp` } : {}), faces: /-(a[123]|b2)$/.test(x.id) ? `mio/faces/${x.id}.webp` : `mio/swim/${x.id}-faces.webp` }));
 // Momo's nightwear: pulled from the combined nightwear banner (banners-data.js 'nightall'); owned ids live in S.mioOwned. Items enter the pool only once their art exists.
 const MIO_NIGHTWEAR = [
