@@ -6,7 +6,7 @@
 const softBody = (() => {
   const W = 1280, H = 1640, CX = 630, CY = 700, RX = 150, RY = 100; // chest box in sprite px (measured on Aoi and Rin)
   const BREATH = 1.1, BOUNCE = 1.35; // subtle, realistic max px in sprite space
-  let gl = null, cv = null, prog = null, buf = null, idx = null, nIdx = 0, U = {}, tex = new Map(), failed = false;
+  let gl = null, cv = null, prog = null, buf = null, idx = null, nIdx = 0, U = {}, tex = new Map(), pendingTex = new Set(), rastCv = null, failed = false;
   // spring for the chest: ~3.2 Hz, damping ratio 0.22 (settles in under a second)
   const K = Math.pow(2 * Math.PI * 2.4, 2), C = 2 * 0.52 * 2 * Math.PI * 2.4;
   let pos = 0, vel = 0, lastT = 0, lastDrive = 0, lastDriveV = 0, lastSrc = '', breathB = 0;
@@ -45,17 +45,42 @@ const softBody = (() => {
     wrap.insertBefore(cv, wrap.firstChild);
     return true;
   }
-  function texFor(img) {
-    const src = img.currentSrc || img.src; let t = tex.get(src);
-    if (t) return t;
-    if (!img.complete || !img.naturalWidth) return null;
-    t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+  function uploadTex(src, source) {
+    if (!gl || tex.has(src)) return tex.get(src) || null;
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
     [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach((p) => gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE));
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     tex.set(src, t);
     if (tex.size > 8) { const [k0, t0] = tex.entries().next().value; gl.deleteTexture(t0); tex.delete(k0); } // keep a few poses warm
     return t;
+  }
+  function rasterizeSvg(src, img, tries) {
+    if (!gl || tex.has(src)) { pendingTex.delete(src); return; }
+    if (!rastCv) { rastCv = document.createElement('canvas'); rastCv.width = W; rastCv.height = H; }
+    const ctx = rastCv.getContext('2d');
+    ctx.clearRect(0, 0, W, H);
+    try { ctx.drawImage(img, 0, 0, W, H); } catch { pendingTex.delete(src); return; }
+    // Verify embedded WebP inside SVG actually painted before caching in WebGL
+    const d = ctx.getImageData(480, 400, 320, 600).data;
+    let painted = false;
+    for (let i = 3; i < d.length; i += 64) { if (d[i] > 16) { painted = true; break; } }
+    if (painted) { uploadTex(src, rastCv); pendingTex.delete(src); }
+    else if (tries < 20) { setTimeout(() => rasterizeSvg(src, img, tries + 1), 60); }
+    else { pendingTex.delete(src); }
+  }
+  function texFor(img) {
+    const src = img.currentSrc || img.src; let t = tex.get(src);
+    if (t) return t;
+    if (!img.complete || !img.naturalWidth) return null;
+    if (/\.svg(\?|#|$)/i.test(src)) {
+      if (!pendingTex.has(src)) {
+        pendingTex.add(src);
+        (img.decode ? img.decode() : Promise.resolve()).catch(() => {}).then(() => rasterizeSvg(src, img, 0));
+      }
+      return null;
+    }
+    return uploadTex(src, img);
   }
   function off() { if (cv) cv.style.display = 'none'; const w = $('charWrap'); if (w) w.classList.remove('gl'); }
   // drive: the wrap's own vertical motion this frame (talk bob + nod), in screen px; breath: 0..1
