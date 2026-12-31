@@ -202,7 +202,7 @@ const PROFILE = (() => {
   // HUD button, before the calendar button
   (() => {
     const cal = $('btnCalendar'); if (!cal || $('btnProfile')) return;
-    cal.insertAdjacentHTML('beforebegin', '<button class="rbtn" id="btnProfile" type="button" aria-label="Profile and leaderboard"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke-width="2.2"/><path d="M4 21c1.2-4.2 4.4-6 8-6s6.8 1.8 8 6" fill="none" stroke-width="2.2" stroke-linecap="round"/></svg></button>');
+    cal.insertAdjacentHTML('beforebegin', '<button class="rbtn" id="btnProfile" type="button" aria-label="Profile and leaderboard"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke-width="2.2"/><path d="M4 21c1.2-4.2 4.4-6 8-6s6.8 1.8 8 6" fill="none" stroke-width="2.2" stroke-linecap="round"/></svg><span>Profile</span></button>');
     $('btnProfile').onclick = () => { sfx('click'); open('me'); };
   })();
   week();

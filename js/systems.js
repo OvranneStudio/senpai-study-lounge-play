@@ -150,7 +150,7 @@ function renderShop() {
 }
 function renderMainShop() {
   $('shopYen').textContent = fmtYen(S.yen);
-  document.querySelectorAll('[data-shop]').forEach(b => b.classList.toggle('on', b.dataset.shop === shopTab));
+  document.querySelectorAll('[data-shop]').forEach(b => { const on = b.dataset.shop === shopTab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
   const t = tierOf(); let html = '';
   if (shopTab === 'gifts') {
     const R = giftRates(t), N = BOND_TIERS[t + 1];

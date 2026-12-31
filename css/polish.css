@@ -255,3 +255,34 @@ html .gacha-banner .gb-bar .gb-btns .btn-primary{min-height:44px;display:inline-
   #shopModal .gacha-banner[style*="banners/beach.webp"] .gb-pola{left:auto;right:8px;bottom:auto;top:8px}
 }
 body.t-sunset #eyeLayer{filter:brightness(1.02) saturate(1.06) sepia(.08)}body.t-night #eyeLayer{filter:brightness(.86) saturate(.92)}body.storming #eyeLayer{filter:brightness(.78) saturate(.85) hue-rotate(-6deg)}
+
+
+/* ================= A+ Polish Pass (Desktop + Mobile UX, Starter Cards, A11y) ================= */
+@media (min-width:641px){
+  .rbar{gap:4px;padding:4px 8px}
+  .rbtn{padding:4px 6px}
+  #shopModal .gacha-banner.art:not(.gift)::before{bottom:36px}
+}
+
+/* Unify Starter Tutor Picker cards */
+#starter .st-card{overflow:hidden}
+#starter .st-card img{object-fit:cover;object-position:50% 8%;background:linear-gradient(180deg,color-mix(in srgb,var(--c,#ff8fb8) 10%,#fff),#fff7fb)}
+#starter .st-plate{position:relative;z-index:2;background:#fff}
+
+/* Mobile 390px layout polish: zero HUD overlaps, clean bubble position, all 4 shop tabs visible, larger tap targets */
+@media (max-width:640px){
+  #topRight .rbar{padding:3px 4px;gap:1px}
+  #topRight .rbtn{width:36px;height:38px;padding:4px}
+  #bondCard{max-width:96px;padding:4px 8px 4px 5px}
+  #aside{top:102px;right:10px;max-width:min(190px,48vw);font-size:13px;padding:8px 12px}
+  #console{bottom:86px}
+  #dlg .qbar button,#voicePill{min-height:34px;padding:5px 10px;font-size:12px}
+  #shopModal .tabs{overflow-x:auto;scrollbar-width:none;width:100%}
+  #shopModal .tabs button{flex:1 1 auto;padding:8px 6px;font-size:12px;text-align:center}
+}
+
+/* Keyboard accessibility: crisp focus-visible rings */
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,[role="tab"]:focus-visible{
+  outline:3px solid var(--pk,#ff4f9a);
+  outline-offset:2px;
+}

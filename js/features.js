@@ -254,7 +254,7 @@ const STARTER_TAG = { aoi: 'Confident, flirty and brilliant. Every right answer 
 const STARTER_TINT = { aoi: '#b98cff', rin: '#ff6b81', mio: '#ffb347' };
 function pickStarter(then) {
   const el = document.createElement('div'); el.id = 'starter';
-  el.innerHTML = `<h2>Choose your tutor</h2><div class="st-row">${Object.entries(TUTORS).map(([id, T], i) => `<button type="button" class="st-card" data-id="${id}" style="--i:${i};--c:${STARTER_TINT[id]}"><img src="${T.sprite || 'sprites/aoi-smug.webp'}" alt=""><span class="st-plate"><strong>${esc(T.name)}</strong><small>${esc(T.jp)}</small><em>${esc(STARTER_TAG[id])}</em></span></button>`).join('')}</div><p>You can switch later in Settings. Each tutor keeps her own bond.</p>`;
+  el.innerHTML = `<h2>Choose your tutor</h2><div class="st-row">${Object.entries(TUTORS).map(([id, T], i) => `<button type="button" class="st-card" data-id="${id}" style="--i:${i};--c:${STARTER_TINT[id]}"><img src="${T.sprite || 'sprites/aoi-new-teacher.webp'}" alt=""><span class="st-plate"><strong>${esc(T.name)}</strong><small>${esc(T.jp)}</small><em>${esc(STARTER_TAG[id])}</em></span></button>`).join('')}</div><p>You can switch later in Settings. Each tutor keeps her own bond.</p>`;
   const say = (id) => { if (S.tutor !== id) { stopSpeech(); S.tutor = id; } speak(TUTORS[id].hello); };
   el.addEventListener('mouseover', (e) => { const c = e.target.closest('.st-card'); if (c && c.dataset.id !== el.dataset.on) { el.dataset.on = c.dataset.id; say(c.dataset.id); } });
   el.addEventListener('focusin', (e) => { const c = e.target.closest('.st-card'); if (c && c.dataset.id !== el.dataset.on) { el.dataset.on = c.dataset.id; say(c.dataset.id); } });
