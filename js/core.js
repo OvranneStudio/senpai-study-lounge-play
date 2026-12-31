@@ -378,7 +378,7 @@ function renderVoiceUi() {
     ? '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" stroke="none"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke-width="2" stroke-linecap="round"/></svg>'
     : '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" stroke="none"/><path d="M17 9l5 6M22 9l-5 6" stroke-width="2" stroke-linecap="round"/></svg>';
   $('voiceLabel').textContent = S.voiceOn ? 'Voice on' : 'Voice off';
-  const st = $('voiceStatus'); if (st) st.textContent = VOICE ? 'Her voice is ready.' : 'Her real voice plays on claude.ai; a stand-in voice is used here.';
+  const st = $('voiceStatus'); if (st) st.textContent = !S.voiceOn ? 'Voice is muted.' : (VOICE ? 'Her voice is ready.' : 'In-browser tutor voices active (no daily limit).');
 }
 
 // ---------------------------------------------------------------- dialogue

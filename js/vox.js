@@ -18,7 +18,7 @@
     return loading[g];
   }
   const ready = fetch('voices/packs.json').then(r => r.json()).then(j => { PACKS = j || {}; }).catch(() => {})
-    .then(() => { loadGirl(S.tutor); setTimeout(() => ['aoi', 'rin', 'mio'].forEach(loadGirl), 4000); });
+    .then(() => { if (!document.body.classList.contains('on-title')) loadGirl(S.tutor); else addEventListener('click', () => loadGirl(S.tutor), { once: true }); });
   // only look for the PC voice server when the game runs from that PC (file:// or localhost): on the hosted game
   // the probe fails for every player and newer Chrome asks for local-network permission (sweep, Dec 20)
   const local = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);

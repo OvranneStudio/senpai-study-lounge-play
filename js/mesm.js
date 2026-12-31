@@ -55,13 +55,19 @@
     return rec.p;
   }
 
-  // Start early, without competing with the game's own files: the current girl first, then the other two.
-  function preload() {
-    const first = GIRLS.includes(window.S && S.tutor) ? S.tutor : 'aoi';
-    load(first).then(() => { for (const g of GIRLS) if (g !== first) load(g); });
+  // Preload only the active tutor's voice model once the player enters the lounge (lazy-load others on switch).
+  function preloadActive() {
+    const active = GIRLS.includes(window.S && S.tutor) ? S.tutor : 'aoi';
+    load(active);
   }
-  const later = () => setTimeout(preload, 300);
-  if (document.readyState === 'complete') later(); else addEventListener('load', later);
+  function schedulePreload() {
+    if (!document.body.classList.contains('on-title')) { setTimeout(preloadActive, 600); return; }
+    const mo = new MutationObserver(() => {
+      if (!document.body.classList.contains('on-title')) { mo.disconnect(); setTimeout(preloadActive, 600); }
+    });
+    mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  }
+  if (document.readyState === 'complete') schedulePreload(); else addEventListener('load', schedulePreload);
 
   function synth(girl, text) {
     const w = getWorker();
