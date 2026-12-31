@@ -483,7 +483,7 @@ function kahoot(qs, { title, sub }) {
       else {
         const order = q.options.map((_, k) => k); if (q.type === 'mc') order.sort(() => Math.random() - .5);
         q._order = order;
-        answers = `<div class="kq-tiles ${q.type === 'tf' ? 'two' : ''}">${order.map((k, n) => { const sh = q.type === 'tf' ? KQ_SHAPES[n === 0 ? 1 : 0] : KQ_SHAPES[n]; return `<button type="button" class="kq-tile ${sh.c}" data-k="${k}" style="animation-delay:${.05 * n}s">${sh.svg}<span>${esc(q.options[k])}</span><kbd class="kq-key" aria-hidden="true">${n + 1}</kbd></button>`; }).join('')}</div>`;
+        answers = `<div class="kq-tiles ${q.type === 'tf' ? 'two' : ''}">${order.map((k, n) => { const sh = q.type === 'tf' ? KQ_SHAPES[n === 0 ? 1 : 0] : KQ_SHAPES[n]; return `<button type="button" class="kq-tile ${sh.c}" data-k="${k}" style="animation-delay:${.05 * n}s">${sh.svg}<span>${esc(q.options[k])}</span></button>`; }).join('')}</div>`;
       }
       body().innerHTML = `<div class="kq"><div class="kq-top"><span class="kq-kind">${typeLabel}</span><span class="kq-pts">${st.points.toLocaleString('en-US')} pts${st.streak > 1 ? ` · <b>🔥 ${st.streak}</b>` : ''}</span></div>
         <div class="kq-q">${esc(q.question)}</div><div class="kq-bar"><i></i></div>${answers}<div class="kq-flash" aria-live="polite"></div></div>`;

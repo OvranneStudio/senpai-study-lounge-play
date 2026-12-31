@@ -349,7 +349,3 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
   body.board-on.choosing #board{height:calc(100vh - max(134px,var(--board-top,134px)) - 256px) !important}
   body.board-on #aside{left:max(18px,2vw) !important;right:auto !important;transform:none !important;max-width:min(248px,19vw) !important;top:116px !important}
 }
-/* Desktop keyboard shortcut hints on Kahoot quiz tiles */
-.kq-tile{position:relative}
-.kq-key{margin-left:auto;flex:none;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.35);font:800 11px/1 'Nunito',sans-serif;color:#fff;opacity:.88}
-@media (max-width:760px){.kq-key{display:none}}
