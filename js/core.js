@@ -729,7 +729,7 @@ function breathFx() {
   document.body.appendChild(svg); breathMap = svg.querySelector('feDisplacementMap'); return true;
 }
 function idleLoop(t) {
-  if (document.body.classList.contains('pk-open') || document.body.classList.contains('on-title')) return requestAnimationFrame(idleLoop); // nothing to animate under the pack or the title
+  if (document.hidden || document.body.classList.contains('pk-open') || document.body.classList.contains('on-title')) return requestAnimationFrame(idleLoop); // nothing to animate under the pack or the title
   const s = t / 1000, w = $('charWrap');
   if (reduceMotion.matches || document.body.classList.contains('idle-off')) { w.style.transform = ''; if (typeof softBody !== 'undefined') softBody.off(); return requestAnimationFrame(idleLoop); }
   // breathing is ~1.2% scale over a ~4 s loop, sway under 0.5 degrees; origin is the bottom of the wrap (css/game.css)

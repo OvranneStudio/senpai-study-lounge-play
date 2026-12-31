@@ -483,7 +483,7 @@ function kahoot(qs, { title, sub }) {
       else {
         const order = q.options.map((_, k) => k); if (q.type === 'mc') order.sort(() => Math.random() - .5);
         q._order = order;
-        answers = `<div class="kq-tiles ${q.type === 'tf' ? 'two' : ''}">${order.map((k, n) => { const sh = q.type === 'tf' ? KQ_SHAPES[n === 0 ? 1 : 0] : KQ_SHAPES[n]; return `<button type="button" class="kq-tile ${sh.c}" data-k="${k}" style="animation-delay:${.05 * n}s">${sh.svg}<span>${esc(q.options[k])}</span></button>`; }).join('')}</div>`;
+        answers = `<div class="kq-tiles ${q.type === 'tf' ? 'two' : ''}">${order.map((k, n) => { const sh = q.type === 'tf' ? KQ_SHAPES[n === 0 ? 1 : 0] : KQ_SHAPES[n]; return `<button type="button" class="kq-tile ${sh.c}" data-k="${k}" style="animation-delay:${.05 * n}s">${sh.svg}<span>${esc(q.options[k])}</span><kbd class="kq-key" aria-hidden="true">${n + 1}</kbd></button>`; }).join('')}</div>`;
       }
       body().innerHTML = `<div class="kq"><div class="kq-top"><span class="kq-kind">${typeLabel}</span><span class="kq-pts">${st.points.toLocaleString('en-US')} pts${st.streak > 1 ? ` · <b>🔥 ${st.streak}</b>` : ''}</span></div>
         <div class="kq-q">${esc(q.question)}</div><div class="kq-bar"><i></i></div>${answers}<div class="kq-flash" aria-live="polite"></div></div>`;
@@ -537,7 +537,21 @@ function kahoot(qs, { title, sub }) {
       if (ok) { hop(); emote(pick(['sparkle', 'heart'])); showLine(st.streak >= 3 ? pick([`${st.streak} in a row… okay, now you're showing off~`, `Streak of ${st.streak}. Keep that up and I might reward you~`]) : L('correct'), { expr: pick(['impressed', 'laughing', 'wink']), onNext: ask }); }
       else { emote('sweat'); showLine(`${timeout ? "Too slow~ " : ''}${whyOf(q) || L('wrong')}`, { expr: timeout ? 'pout' : 'explaining', onNext: ask }); }
     }
+    function onQuizKey(e) {
+      if (answered || S.mode !== 'quiz') return;
+      if (/INPUT|TEXTAREA/.test(document.activeElement?.tagName || '')) return;
+      const q = qs[st.i]; if (!q || q.type === 'type') return;
+      const idx = { '1': 0, '2': 1, '3': 2, '4': 3, a: 0, b: 1, c: 2, d: 3 }[String(e.key || '').toLowerCase()];
+      if (idx == null) return;
+      const tiles = body().querySelectorAll('.kq-tile');
+      const btn = tiles[idx];
+      if (!btn || btn.disabled) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      pickAns(q, +btn.dataset.k, btn);
+    }
+    addEventListener('keydown', onQuizKey, true);
     function end() {
+      removeEventListener('keydown', onQuizKey, true);
       cancelAnimationFrame(timer);
       const pct = qs.length ? 100 * st.right / qs.length : 0;
       if (pct >= 99) { addYen(qPay('perfect|' + qs.map(x => x.question).join('|'), 250)); addBond(8); }

@@ -180,7 +180,7 @@ body.board-on #choices{left:3vw;transform:none;width:min(42vw,580px)}
 #voiceIcon{display:inline-flex}
 #voiceDots i{display:inline-block;width:4px;height:4px;margin:0 1px;border-radius:50%;background:var(--pk);animation:ldDot 1s infinite}
 #voiceDots i:nth-child(2){animation-delay:.15s}#voiceDots i:nth-child(3){animation-delay:.3s}
-#dlg{position:relative;padding:18px 26px 12px;border-radius:22px;background:rgba(255,255,255,.95);border:3px solid #ffc3dc;box-shadow:0 5px 0 rgba(209,47,120,.16),0 20px 40px rgba(50,10,45,.35);cursor:pointer;backdrop-filter:blur(8px)}
+#dlg{position:relative;padding:18px 26px 12px;border-radius:22px;background:rgba(255,255,255,.95);border:3px solid #ffc3dc;box-shadow:0 5px 0 rgba(209,47,120,.16),0 20px 40px rgba(50,10,45,.35);cursor:pointer}
 #dlg::before{content:'';position:absolute;left:18px;right:18px;top:0;height:3px;border-radius:0 0 3px 3px;background:linear-gradient(90deg,transparent,var(--pk2) 25%,var(--pk) 75%,transparent)}
 #dlgText{margin:2px 0 10px;min-height:3.1em;font-size:clamp(16px,1.55vw,20px);font-weight:700;line-height:1.55;color:var(--ink)}
 #nextHint{position:absolute;right:26px;top:56px;width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-top:12px solid var(--pk);animation:nh 1s ease-in-out infinite}
