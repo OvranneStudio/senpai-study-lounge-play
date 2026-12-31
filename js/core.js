@@ -544,7 +544,7 @@ const MIO_HAND_THINK = ['mio-swim-a4', 'mio-swim-b1', 'mio-swim-b2', 'mio-swim-b
 function faceFor(outfitId, expr) {
   if (isAoi() && typeof AOI_NEW !== 'undefined' && AOI_NEW[outfitId]) return null;
   if (isRin() && typeof RIN_NEW !== 'undefined' && RIN_NEW[outfitId || '']) return null; // Rin's new style: her own blink/talk sheet // new-style: one shared face (blink/talk cells), no old sheets
-  if (isMio() && typeof MIO_NEW !== 'undefined' && MIO_NEW[outfitId || '']) return null; // Momo's new style: her own blink/talk sheet
+  if (isMio() && typeof MIO_NEW !== 'undefined' && MIO_NEW[outfitId || S.mioOutfit || 'mio-base']) return null; // Momo's new style: her own blink/talk sheet
   { const k = isMio() ? (S.mioOutfit || 'mio-base') : isAoi() ? 'aoi-' + outfitId : (outfitId || 'rin-base'), g2 = typeof GEM2_FACES !== 'undefined' && GEM2_FACES[k], c2 = g2 ? GEM2_COLS.indexOf(expr) : -1; // Dec 19 Gemini sheets: impressed, laughing, wink, sad
     if (c2 >= 0) return { src: `${g2.f}#${c2}.${g2.r}.${g2.n}.${GEM2_COLS.length + (typeof GEM2_LIFE !== 'undefined' && GEM2_LIFE.has(g2.f) ? 2 : 0)}`, left: g2.x / 12.8, top: g2.y / 16.4, width: 380 / 12.8, m: 'none' }; }
   if (expr === 'sad') expr = 'pout'; // no sad art for this outfit yet
@@ -602,7 +602,7 @@ async function renderSprite() {
   if ((isAoi() || isRin() || isMio()) && !spriteOverride && typeof restartPoses === 'function' && poseOutfit !== poseId()) restartPoses(); // a new outfit starts in pose 1 with a fresh 20-35 s timer
   const src = spriteSrc(), tok = ++spriteTok, front = $(spriteFront);
   document.body.dataset.outfit = spriteOverride || !isAoi() ? '' : S.outfit;
-  const face = !spriteOverride && (!isAoi() || outfitObj().sprite) ? faceFor(isAoi() ? S.outfit : S.rinOutfit, currentExpr) : null, key = src + '|' + (face ? face.src : '');
+  const face = !spriteOverride && (!isAoi() || outfitObj().sprite) ? faceFor(isAoi() ? S.outfit : isMio() ? S.mioOutfit : S.rinOutfit, currentExpr) : null, key = src + '|' + (face ? face.src : '');
   if (front.dataset.key === key) return;
   await Promise.all([preload(src), face && preload(face.src)]);
   if (tok !== spriteTok) return;
@@ -662,7 +662,7 @@ async function renderSprite() {
 // Dec 24: swimsuits with extra poses (sprites/<id>-p2.webp, -p3.webp; same head so faces and eyes line up). She changes pose every 20-35 s.
 const AOI_NEW = { teacher: "teacher", cozy: "cozy", weekend: "weekend", yukata: "yukata", winter: "winter", "major-medical": "medical", "major-tech": "tech", "major-science": "science", "major-campus": "campus" }; // Dec 27: base outfits redrawn in the new style (sprites/aoi-new-<k>.webp, -p2, -p3)
 const RIN_NEW = { "": "base", "rin-base": "base", "rin-teacher": "teacher", "rin-cozy": "cozy", "rin-weekend": "weekend", "rin-yukata": "yukata", "rin-winter": "winter", "rin-swim-a1": "a1", "rin-swim-a2": "a2", "rin-swim-a3": "a3", "rin-swim-a4": "a4", "rin-swim-a5": "a5", "rin-swim-b1": "b1", "rin-swim-b2": "b2", "rin-swim-b3": "b3", "rin-swim-b4": "b4", "rin-swim-b5": "b5", "rin-swim-ur1": "ur1", "rin-major-medical": "medical", "rin-major-tech": "tech", "rin-major-science": "science", "rin-major-campus": "campus" }; // Rin new style
-const RIN_NEW_SVG = new Set(["teacher", "cozy", "weekend", "yukata", "winter", "a5"]);
+const RIN_NEW_SVG = new Set(["teacher", "cozy", "weekend", "yukata", "winter", "a5", "b5", "ur1"]);
 const rinNewSrc = (id, p = 0) => { const k = RIN_NEW[id || ""]; return k ? `sprites/rin-new-${k}${p ? `-p${p}` : ""}.${RIN_NEW_SVG.has(k) ? "svg" : "webp"}` : null; };
 const MIO_NEW = { "": "new-teacher", "mio-base": "new-teacher", "mio-teacher": "new-teacher", "mio-cozy": "new-cozy", "mio-weekend": "new-weekend", "mio-yukata": "new-yukata", "mio-winter": "new-winter", "mio-major-medical": "new-medical", "mio-major-tech": "new-tech", "mio-major-science": "new-science", "mio-major-campus": "new-campus", "mio-swim-a1": "swim-a1", "mio-swim-a2": "swim-a2", "mio-swim-a3": "swim-a3", "mio-swim-a4": "swim-a4", "mio-swim-a5": "swim-a5", "mio-swim-b1": "swim-b1", "mio-swim-b2": "swim-b2", "mio-swim-b3": "swim-b3", "mio-swim-b4": "swim-b4", "mio-swim-b5": "swim-b5", "mio-swim-ur1": "swim-ur1" }; // Momo new style
 const mioNewSrc = (id, p = 0) => { const k = MIO_NEW[id || ""]; return k ? `sprites/mio-${k}${p ? `-p${p}` : ""}.svg` : null; };
