@@ -131,7 +131,7 @@ async function startDeck(slides, name) {
   showLine(`${slides.length} slides. Let me look through them and plan how to teach this~`, { expr: 'thinking' });
   let plan;
   try { plan = await lxSlideOutline(slides, name); }
-  catch (e) { S.mode = 'idle'; showLine("I need your permission to read these~ Tap “Allow use of Claude” when it asks, then upload again.", { expr: 'pout' }); return offerStudy(); }
+  catch (e) { S.mode = 'idle'; showLine("Hmm, I hit a snag planning those slides—the AI tutor may be busy right now. Try again in a moment~", { expr: 'pout' }); return offerStudy(); }
   const entry = { id, title: plan.title, subject: plan.subject, kind: 'slides', created: Date.now(), opened: Date.now(), deckId: id, slideCount: slides.length,
     parts: plan.parts.map(p => ({ title: p.title, summary: p.summary, from: p.from, to: p.to, status: 'new', best: 0, points: 0, seg: p.from })), final: { status: 'new', best: 0, points: 0 }, done: false, reward: false };
   LX.index.unshift(entry); lxSaveIndex();
@@ -252,8 +252,9 @@ async function startPart(id, k, { fresh = false } = {}) {
 function lxIntro(entry, k, go) {
   const p = entry.parts[k], n = entry.parts.length;
   S.mode = 'idle';
-  board.show(n > 1 ? `Part ${k + 1} of ${n}` : entry.title, '');
-  board.text(`<div class="lx-cover"><small>${esc(entry.title)}</small><h3>${esc(p.title)}</h3>${p.summary ? `<p>${esc(p.summary)}</p>` : ''}<div class="lx-cover-steps"><span>Learn</span><i></i><span>Quick checks</span><i></i><span>Quiz</span></div></div>`);
+  const kicker = (n > 1 || p.title.toLowerCase() !== entry.title.toLowerCase()) ? entry.title : (entry.kind === 'slides' ? 'Slide lesson' : 'Lesson');
+  board.show(n > 1 ? `Part ${k + 1} of ${n}` : (entry.kind === 'slides' ? 'Slide lesson' : 'Lesson'), '');
+  board.text(`<div class="lx-cover"><small>${esc(kicker)}</small><h3>${esc(p.title)}</h3>${p.summary ? `<p>${esc(p.summary)}</p>` : ''}<div class="lx-cover-steps"><span>Learn</span><i></i><span>Quick checks</span><i></i><span>Quiz</span></div><p style="margin-top:14px;font-size:12px;opacity:.68">Tap the dialogue box or press Space to start ▾</p></div>`);
   const resumed = S.progress.seg > (entry.kind === 'slides' ? p.from : 0);
   const say = resumed ? pick([`Back to “${p.title}”. Picking up right where we stopped~`, `Okay, where were we… “${p.title}”. Let's go.`]) : n > 1 ? pick([`Part ${k + 1}: ${p.title}. Eyes on the board~`, `Part ${k + 1}. ${p.title}. Stay close and keep up~`]) : pick([`${p.title}. Eyes on the board~`, `Okay, ${p.title}. I made this one just for you~`]);
   hop();

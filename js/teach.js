@@ -396,7 +396,10 @@ async function handleSlideFiles(files) {
     return offerStudy();
   }
   if (!out.length) { S.mode = 'idle'; board.hide(); showLine("There weren't any slides in there~", { expr: 'pout' }); return offerStudy(); }
-  const name = files.length === 1 ? files[0].name.replace(/\.[^.]+$/, '') : `${files.length} files`;
+  const rawName = files.length === 1 ? files[0].name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim() : `${files.length} files`;
+  const cleanName = rawName.replace(/\b\w/g, c => c.toUpperCase());
+  const firstLine = (out[0] && out[0].text || '').split(/\r?\n/).map(s => s.replace(/^slide\s*\d+\s*[:\-–—]\s*/i, '').trim()).find(s => s.length >= 4 && s.length <= 64);
+  const name = (firstLine && !/^(page|slide)\s*\d+$/i.test(firstLine)) ? firstLine : cleanName;
   await startDeck(out, name);
 }
 const BATCH = 4;
