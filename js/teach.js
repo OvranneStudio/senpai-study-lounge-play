@@ -10,8 +10,9 @@ const board = {
   show(title, count = '') { $('board').classList.remove('hidden'); document.body.classList.add('board-on'); $('boardTitle').textContent = title; $('boardCount').textContent = count; },
   hide() { $('board').classList.add('hidden'); document.body.classList.remove('board-on'); },
   busy(text, pct = null) {
-    $('boardBody').innerHTML = `<div class="board-busy"><div><span class="pen">✎</span> ${esc(text)}${pct == null ? '' : `<div class="prog"><i style="width:${Math.round(pct * 100)}%"></i></div>`}</div></div>`;
+    $('boardBody').innerHTML = `<div class="board-busy"><div><span class="pen">✎</span> <span class="busy-msg">${esc(text)}</span>${pct == null ? '' : `<div class="prog"><i style="width:${Math.round(pct * 100)}%"></i></div>`}</div></div>`;
   },
+  step(text) { const m = $('boardBody').querySelector('.busy-msg'); if (m) m.textContent = text; },
   progress(pct) { const i = $('boardBody').querySelector('.prog i'); if (i) i.style.width = Math.round(clamp(pct, 0, 1) * 100) + '%'; },
   points(points, note) {
     $('boardBody').innerHTML = `<ul>${(points || []).map(p => `<li>${esc(p)}</li>`).join('')}</ul>${note ? `<div class="bk-note">${esc(note)}</div>` : ''}`;
@@ -142,7 +143,14 @@ function askCheck(q) {
         setTimeout(() => {
           hideChoices();
           if (ok) {
-            hop(); emote(pick(['sparkle', 'heart'])); addYen(qPay(q, hinted ? 50 : 100)); addBond(hinted ? 2 : 3); addXp(10); // replays pay a quarter (data.js qPay)
+            const pay = qPay(q, hinted ? 50 : 100), bGain = hinted ? 2 : 3;
+            hop(); emote(pick(['sparkle', 'heart'])); addYen(pay); addBond(bGain); addXp(10);
+            try {
+              const pop = document.createElement('div'); pop.className = 'ans-pop';
+              pop.textContent = `+¥${pay}  ·  +${bGain} Bond`;
+              ($('console') || document.body).appendChild(pop);
+              setTimeout(() => pop.remove(), 1150);
+            } catch (e) {}
             showLine(L('correct'), { expr: pick(['impressed', 'laughing', 'wink']), onNext: () => { S.mode = 'lesson'; res(true); } });
           } else {
             emote('sweat'); noteMistake(q); if (!q._again) (SESS.missed = SESS.missed || []).push(q);

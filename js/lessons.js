@@ -92,8 +92,31 @@ ${slides.map((s, i) => `${i + 1}: ${(s.text || '(image only)').slice(0, 260)}`).
   }
 }
 
-// AI unreachable (offline / not allowed yet): one tap to run the same step again
-function retryChoices(fn) { showChoices([{ tag: '↻', label: 'Try again', onClick: () => { hideChoices(); fn(); } }, { tag: '←', label: 'Back', onClick: () => { hideChoices(); offerStudy(); } }]); }
+// Friendly in-character error copy for Gemini daily limits or network hiccups
+function isDailyLimit(e) { return !!(e && (e.reason === 'daily_limit' || /daily_limit|429/i.test(String(e.message || '')))); }
+function aiErrorLine(e) {
+  if (isDailyLimit(e)) {
+    const byGirl = {
+      aoi: "We hit today's free AI study limit~ It resets tomorrow! Want to review your saved lessons or flashcards for now?",
+      rin: "We've reached today's free AI lesson quota. It resets tomorrow—let's drill your saved lessons or flashcards instead.",
+      mio: "Aww, we hit today's free AI study limit~ It resets tomorrow! We can still review your saved lessons and flashcards right now!"
+    };
+    return byGirl[S.tutor] || byGirl.aoi;
+  }
+  return "Hmm, I couldn't reach my study notes right now… check your connection and try again in a moment~";
+}
+// AI unreachable or daily limit hit: offer recovery options without trapping the student
+function retryChoices(fn, err) {
+  const opts = [];
+  if (isDailyLimit(err)) {
+    opts.push({ tag: '❐', label: 'Saved lessons', onClick: () => { hideChoices(); openLessons(); } });
+    opts.push({ tag: '↻', label: 'Try again', onClick: () => { hideChoices(); fn(); } });
+  } else {
+    opts.push({ tag: '↻', label: 'Try again', onClick: () => { hideChoices(); fn(); } });
+    opts.push({ tag: '←', label: 'Back', onClick: () => { hideChoices(); offerStudy(); } });
+  }
+  showChoices(opts);
+}
 
 // ---------------------------------------------------------------- new lessons from topics / notes
 async function teachFrom(material, kind) {
@@ -101,7 +124,16 @@ async function teachFrom(material, kind) {
   S.mode = 'busy';
   board.show('Planning your lesson', ''); board.busy(kind === 'topic' ? `Planning a lesson on “${String(material).slice(0, 60)}”` : 'Reading your notes…', .05);
   showLine(L('thinking'), { expr: 'thinking' });
-  const creep = setInterval(() => { const i = $('boardBody').querySelector('.prog i'); if (i) i.style.width = Math.min(90, (parseFloat(i.style.width) || 5) + 4) + '%'; }, 500);
+  const tfStages = kind === 'topic'
+    ? [`Planning a lesson on “${String(material).slice(0, 48)}”…`, 'Mapping key concepts…', 'Structuring your study path…', 'Almost ready~']
+    : ['Reading your notes…', 'Picking out key concepts…', 'Structuring your study path…', 'Almost ready~'];
+  let tfTick = 0;
+  const creep = setInterval(() => {
+    tfTick++;
+    const i = $('boardBody').querySelector('.prog i');
+    if (i) i.style.width = Math.min(90, (parseFloat(i.style.width) || 5) + 4) + '%';
+    if (typeof board.step === 'function') board.step(tfStages[Math.min(tfStages.length - 1, Math.floor(tfTick / 5))]);
+  }, 500);
   let plan;
   try { plan = await lxOutline(material, kind); }
   catch (e) {
@@ -110,7 +142,7 @@ async function teachFrom(material, kind) {
       const off = offlineLesson(material);
       plan = { title: off.title, subject: '', summary: '', offline: true, parts: [{ title: off.title, summary: '' }] };
     } else {
-    S.mode = 'idle'; board.hide(); showLine(e && e.code === 'not_granted' ? "I need your permission to think properly~ When it asks, tap “Allow use of Claude”, then try again." : e && e.code === 'unavailable' ? "I can't reach my notes right now… check your connection and try again?" : "Ugh, my notes got all scrambled… try that again for me?", { expr: 'pout' }); return retryChoices(() => teachFrom(material, kind));
+    S.mode = 'idle'; board.hide(); showLine(aiErrorLine(e), { expr: 'pout' }); return retryChoices(() => teachFrom(material, kind), e);
   } }
   clearInterval(creep);
   const id = 'L' + Date.now();
@@ -131,7 +163,14 @@ async function startDeck(slides, name) {
   showLine(`${slides.length} slides. Let me look through them and plan how to teach this~`, { expr: 'thinking' });
   let plan;
   try { plan = await lxSlideOutline(slides, name); }
-  catch (e) { S.mode = 'idle'; showLine("Hmm, I hit a snag planning those slides—the AI tutor may be busy right now. Try again in a moment~", { expr: 'pout' }); return offerStudy(); }
+  catch (e) {
+    if (isDailyLimit(e)) {
+      plan = { title: name, subject: '', summary: 'Offline slide review', parts: [{ title: name, summary: '', from: 0, to: slides.length - 1 }] };
+      if (typeof toast === 'function') toast(aiErrorLine(e));
+    } else {
+      S.mode = 'idle'; showLine(aiErrorLine(e), { expr: 'pout' }); return retryChoices(() => startDeck(slides, name), e);
+    }
+  }
   const entry = { id, title: plan.title, subject: plan.subject, kind: 'slides', created: Date.now(), opened: Date.now(), deckId: id, slideCount: slides.length,
     parts: plan.parts.map(p => ({ title: p.title, summary: p.summary, from: p.from, to: p.to, status: 'new', best: 0, points: 0, seg: p.from })), final: { status: 'new', best: 0, points: 0 }, done: false, reward: false };
   LX.index.unshift(entry); lxSaveIndex();
@@ -237,9 +276,16 @@ async function startPart(id, k, { fresh = false } = {}) {
     S.mode = 'busy';
     board.show(`Part ${k + 1}: ${p.title}`, ''); board.busy(`Getting part ${k + 1} ready…`, .08);
     showLine(pick(['Give me a moment, I want to explain this one properly~', 'Hang on, planning how to make this click for you…', 'One sec. Writing this part just for you~']), { expr: 'thinking' });
-    const creep = setInterval(() => { const i = $('boardBody').querySelector('.prog i'); if (i) i.style.width = Math.min(92, (parseFloat(i.style.width) || 8) + 3) + '%'; }, 500);
+    const spStages = [`Getting part ${k + 1} ready…`, 'Drafting clear explanations…', 'Writing quick check questions…', 'Polishing the board notes…'];
+    let spTick = 0;
+    const creep = setInterval(() => {
+      spTick++;
+      const i = $('boardBody').querySelector('.prog i');
+      if (i) i.style.width = Math.min(92, (parseFloat(i.style.width) || 8) + 3) + '%';
+      if (typeof board.step === 'function') board.step(spStages[Math.min(spStages.length - 1, Math.floor(spTick / 5))]);
+    }, 500);
     try { const built = await lxBuildPart(entry, c, k); c.parts[k] = { ...(c.parts[k] || {}), segments: built.segments, recap: built.recap || [] }; lxPutContent(id, c); }
-    catch (e) { clearInterval(creep); S.mode = 'idle'; showLine(e && e.code === 'not_granted' ? "I need your permission to think properly~ Tap “Allow use of Claude”, then try again." : "Ugh, I lost my notes for that part… try again for me?", { expr: 'pout' }); return retryChoices(() => startPart(id, k)); }
+    catch (e) { clearInterval(creep); S.mode = 'idle'; showLine(aiErrorLine(e), { expr: 'pout' }); return retryChoices(() => startPart(id, k), e); }
     clearInterval(creep);
   }
   S.lecture = lxLecture(entry, c, k);
