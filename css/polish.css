@@ -286,3 +286,28 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
   outline:3px solid var(--pk,#ff4f9a);
   outline-offset:2px;
 }
+
+
+/* ================= Pass 2: Swimsuit Silhouettes & Mobile Title Framing ================= */
+#shopModal .item .art.tall.unseen-suit{
+  background:radial-gradient(circle at 50% 42%,rgba(255,143,184,.22),rgba(255,240,247,.92) 72%);
+  position:relative;
+}
+#shopModal .item .art.tall.unseen-suit::after{
+  content:'?';
+  position:absolute;right:10px;bottom:6px;
+  font:800 22px/1 'M PLUS Rounded 1c',sans-serif;
+  color:rgba(209,47,120,.26);pointer-events:none;
+}
+#shopModal .item .art.tall.unseen-suit img{
+  object-fit:contain;object-position:50% 10%;
+}
+
+/* Mobile Title Screen: frame all 3 tutors cleanly above the start card instead of cropping Momo off-screen */
+@media (max-width:640px){
+  #title{background-color:#fce7f0}
+  #title .t-bg{object-fit:cover;object-position:62% 14%}
+  #title .t-left{padding:14px 16px 15px;margin:0 12px 16px}
+  #title h1{font-size:clamp(34px,10vw,46px);margin:6px 0}
+  #title p{font-size:13.5px;margin:0 0 10px}
+}

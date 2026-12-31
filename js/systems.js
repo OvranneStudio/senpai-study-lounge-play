@@ -195,9 +195,9 @@ function renderMainShop() {
         <div class="gb-btns"><button type="button" class="btn-primary" data-gacha="1" ${S.yen < GACHA_PRICE ? 'disabled' : ''}>×1 ${YEN(GACHA_PRICE)}</button>
         <button type="button" class="btn-primary" data-gacha="3" ${S.yen < SWIM_PULL3 ? 'disabled' : ''}>×3 ${YEN(SWIM_PULL3)}</button></div></div></div>`
         : `<div class="gacha-banner locked"><b>${esc(sw.title)}</b><p>Not open this month.</p></div>`)
-        + cat.map(x => {
+        + cat.map((x, idx) => {
           const own = owned.includes(x.id), rar = rarOf(x.id), lk = own && wearLock(x.id);
-          return `<div class="item rare r-${rar} ${lk ? 'locked-wear' : ''}"><div class="art tall"><img src="${x.sprite}" alt="" loading="lazy" decoding="async" style="${own ? '' : 'filter:brightness(0) opacity(.35)'}"><span class="rar-chip r-${rar}">${rar}</span></div><b>${own ? esc(x.name) : '???'}</b>
+          return `<div class="item rare r-${rar} ${lk ? 'locked-wear' : ''} ${own ? '' : 'unseen-card'}"><div class="art tall ${own ? '' : 'unseen-suit'}"><img src="${x.sprite}" alt="" ${idx < 4 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" style="${own ? '' : 'filter:brightness(0) opacity(.36)'}"><span class="rar-chip r-${rar}">${rar}</span></div><b>${own ? esc(x.name) : '???'}</b>
           ${lk ? wearLockBadge(x.id) : own ? `<button type="button" class="btn sm" data-wear="${x.id}">${worn === x.id ? 'Wearing' : (!rin && S.location !== 'beach') ? 'Beach only' : 'Wear'}</button>` : '<span class="meta">Not pulled yet</span>'}</div>`;
         }).join('');
     }
