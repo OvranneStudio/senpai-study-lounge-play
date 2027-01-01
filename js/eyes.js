@@ -1,4 +1,4 @@
-// Dec 23 / Dec 31: Subtle, natural cursor eye tracking for all three girls.
+// Dec 23 / Dec 31: Smooth, natural cursor eye tracking for all three girls.
 // Each sprite in EYE_DATA has a 3-cell strip: empty eye whites (also used as sclera clip mask), iris, and lashes/glasses on top.
 (() => {
   if (typeof EYE_DATA === 'undefined') return;
@@ -26,31 +26,31 @@
       el.querySelectorAll('div').forEach((c) => { if (c !== el._m) c.style.backgroundImage = url; });
       el._m.style.webkitMaskImage = el._m.style.maskImage = url; x = y = tx = ty = 0;
     }
-    el.style.zIndex = zTop + 5; el.style.opacity = t - since > 260 ? 1 : 0;
+    el.style.zIndex = zTop + 5; el.style.opacity = t - since > 220 ? 1 : 0;
     const r = el.getBoundingClientRect();
-    if (mx != null && t - moved < 2200) {
-      const rx = (mx - (r.left + r.width / 2)) / (innerWidth * 0.55);
-      const ry = (my - (r.top + r.height / 2)) / (innerHeight * 0.55);
-      tx = Math.tanh(rx * 0.85);
-      ty = Math.tanh(ry * 0.85);
+    if (mx != null && t - moved < 2500) {
+      const rx = (mx - (r.left + r.width / 2)) / (innerWidth * 0.36);
+      const ry = (my - (r.top + r.height / 2)) / (innerHeight * 0.38);
+      tx = Math.tanh(rx * 1.15);
+      ty = Math.tanh(ry * 1.0);
       glanceBack = 0;
     } else if (glanceBack && t > glanceBack) {
       tx = 0; ty = 0; glanceBack = 0;
-      nextGlance = t + 2600 + Math.random() * 3200;
+      nextGlance = t + 2400 + Math.random() * 3000;
     } else if (t > nextGlance) {
-      const look = Math.random() < 0.35;
+      const look = Math.random() < 0.42;
       if (look) {
-        tx = (Math.random() * 2 - 1) * 0.45;
-        ty = (Math.random() * 2 - 1) * 0.22;
-        glanceBack = t + 900 + Math.random() * 900;
-        nextGlance = glanceBack + 2600 + Math.random() * 3200;
+        tx = (Math.random() * 2 - 1) * 0.65;
+        ty = (Math.random() * 2 - 1) * 0.3;
+        glanceBack = t + 950 + Math.random() * 900;
+        nextGlance = glanceBack + 2400 + Math.random() * 3000;
       } else {
         tx = 0; ty = 0;
-        nextGlance = t + 2400 + Math.random() * 3000;
+        nextGlance = t + 2200 + Math.random() * 2800;
       }
     }
-    const k = 1 - Math.exp(-dt * 5.5); x += (tx - x) * k; y += (ty - y) * k;
-    const iw = Math.min(d[4], 24), sx = x * iw * 0.09, sy = y * iw * 0.045;
+    const k = 1 - Math.exp(-dt * 11); x += (tx - x) * k; y += (ty - y) * k;
+    const iw = Math.min(d[4], 28), sx = x * iw * 0.21, sy = y * iw * 0.10;
     iris.style.transform = `translate(${sx / d[2] * 100}%,${sy / d[3] * 100}%)`;
   }
   requestAnimationFrame(frame);

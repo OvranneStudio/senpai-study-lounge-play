@@ -633,6 +633,7 @@ const GACHA_V2 = (() => {
       c.style.setProperty('--sx', (box.left + box.width / 2 - (r.left + r.width / 2)) + 'px');
       c.style.setProperty('--sy', (box.top + box.height / 2 - (r.top + r.height / 2)) + 'px');
       c.style.setProperty('--sr', (Math.random() * 8 - 4).toFixed(1) + 'deg');
+      c.style.setProperty('--fi', (i - (cards.length - 1) / 2).toFixed(1));
       c.style.zIndex = i + 1;
     });
 
@@ -640,18 +641,43 @@ const GACHA_V2 = (() => {
     void wrap.offsetWidth;
     wrap.classList.add('show', 'emerging');
     requestAnimationFrame(() => wrap.classList.remove('rise'));
-    setTimeout(() => pack.classList.add('gone'), skipped ? 0 : 200);
+    setTimeout(() => pack.classList.add('gone'), skipped ? 0 : 220);
 
     if (!skipped) {
       playSfx('whoosh');
-      await wait(340);
+      await wait(420);
       wrap.classList.remove('emerging');
+      // Restored card shuffle (multi-pull) / spin (single-pull) with layered SFX & tap-to-skip
+      if (!reduce() && !skipped) {
+        const ac = new AbortController();
+        const skipShuf = () => ac.abort();
+        wrap.addEventListener('click', skipShuf, { once: true, signal: ac.signal });
+        if (items.length > 1) {
+          wrap.classList.add('shuffle');
+          playSfx('shuffle');
+          setTimeout(() => { if (!ac.signal.aborted && !skipped) VFX.converge(cx, cy, best, 14, 190, 0.5); }, 320);
+          await Promise.race([
+            wait(1150),
+            new Promise(r => ac.signal.addEventListener('abort', r, { once: true })),
+          ]);
+          wrap.classList.remove('shuffle');
+        } else {
+          wrap.classList.add('spin');
+          playSfx('roll');
+          await Promise.race([
+            wait(860),
+            new Promise(r => ac.signal.addEventListener('abort', r, { once: true })),
+          ]);
+          wrap.classList.remove('spin');
+        }
+        ac.abort();
+      }
       cards.forEach((c, i) => {
-        c.style.transitionDelay = (i * 48) + 'ms';
-        setTimeout(() => playSfx('deal', i), i * 48);
+        c.style.transitionDelay = (i * 58) + 'ms';
+        setTimeout(() => playSfx('deal', i), i * 58);
       });
       wrap.classList.remove('stacked');
-      await wait(340 + cards.length * 48);
+      await wait(380 + cards.length * 58);
       cards.forEach(c => { c.style.transitionDelay = ''; });
     } else {
       wrap.classList.remove('emerging', 'stacked');

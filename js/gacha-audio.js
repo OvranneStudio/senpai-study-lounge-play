@@ -302,9 +302,15 @@ const GACHA_AUDIO = (() => {
       bell(midi(84 + (idx % 6)), t + 0.01, 0.18, 0.04, ((idx % 5) - 2) * 0.22, 0.28);
     },
     shuffle(t) {
+      // Two-pass stereo card riffle + square-up snap across the 1.15s shuffle
       for (let i = 0; i < 10; i++) {
-        noiseSweep(t + i * 0.042, 1600 + (i % 3) * 450, 3200, 0.04, 0.07, 'bandpass', 2.2, ((i % 2) ? 0.25 : -0.25));
+        noiseSweep(t + i * 0.038, 1700 + (i % 4) * 420, 3600, 0.045, 0.085, 'bandpass', 2.1, (i / 9 - 0.5) * 0.7);
       }
+      for (let i = 0; i < 9; i++) {
+        noiseSweep(t + 0.46 + i * 0.04, 2100 + (i % 3) * 480, 4200, 0.042, 0.09, 'bandpass', 2.3, (0.5 - i / 8) * 0.7);
+      }
+      noiseSweep(t + 0.92, 1200, 3200, 0.09, 0.11, 'bandpass', 1.6, 0);
+      bell(midi(84), t + 0.93, 0.32, 0.055, 0, 0.38);
     },
     roll(t) {
       for (let i = 0; i < 8; i++) {
