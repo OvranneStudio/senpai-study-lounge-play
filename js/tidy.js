@@ -44,3 +44,38 @@ function boardTop() {
 }
 if (window.ResizeObserver && $('topRight')) new ResizeObserver(boardTop).observe($('topRight'));
 addEventListener('resize', boardTop); boardTop();
+
+
+// Round 3: shrink the lesson whiteboard so its bottom stays above the dialogue, whatever the line height.
+function fitBoardToDialogue() {
+  const board = $('board');
+  if (!board) return;
+  if (innerWidth < 901 || !document.body.classList.contains('board-on') || board.classList.contains('hidden')) {
+    if (board && board.dataset.fitH) { board.style.removeProperty('height'); delete board.dataset.fitH; }
+    return;
+  }
+  const con = $('console');
+  if (!con) return;
+  let limit = con.getBoundingClientRect().top;
+  const choices = $('choices');
+  if (choices && !choices.classList.contains('hidden') && document.body.classList.contains('choosing')) {
+    const cr = choices.getBoundingClientRect();
+    if (cr.height > 0) limit = Math.min(limit, cr.top);
+  }
+  const top = board.getBoundingClientRect().top;
+  const h = Math.max(150, Math.floor(limit - 16 - top));
+  board.style.setProperty('height', h + 'px', 'important');
+  board.dataset.fitH = '1';
+}
+(function watchBoardFit() {
+  const run = () => requestAnimationFrame(fitBoardToDialogue);
+  const con = $('console');
+  if (window.ResizeObserver && con) new ResizeObserver(run).observe(con);
+  const choices = $('choices');
+  if (window.ResizeObserver && choices) new ResizeObserver(run).observe(choices);
+  new MutationObserver(run).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  const dt = $('dlgText');
+  if (dt) new MutationObserver(run).observe(dt, { childList: true, characterData: true, subtree: true });
+  addEventListener('resize', run);
+  run();
+})();

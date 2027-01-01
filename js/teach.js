@@ -21,7 +21,22 @@ const board = {
   slide(url, points) {
     $('boardBody').innerHTML = `<div class="slide-wrap"><img alt="Lecture slide" src="${esc(url)}"></div>`;
     const img = $('boardBody').querySelector('img');
-    img.onclick = () => { $('lightImg').src = url; $('lightbox').classList.remove('hidden'); };
+    img.onclick = () => {
+      const li = $('lightImg');
+      li.src = img.src;
+      $('lightbox').classList.remove('hidden');
+      const fitLight = () => {
+        const nw = li.naturalWidth || 1, nh = li.naturalHeight || 1;
+        const s = Math.min(innerWidth * 0.94 / nw, innerHeight * 0.90 / nh);
+        li.style.width = Math.round(nw * s) + 'px';
+        li.style.height = Math.round(nh * s) + 'px';
+        li.style.maxWidth = 'none';
+        li.style.maxHeight = 'none';
+      };
+      if (li.complete && li.naturalWidth) fitLight(); else li.onload = fitLight;
+    };
+    const trim = () => trimSlideMargins(img);
+    if (img.complete && img.naturalWidth) trim(); else img.addEventListener('load', trim, { once: true });
   },
   text(html) { $('boardBody').innerHTML = html; }
 };
@@ -511,4 +526,51 @@ End with exactly one mood tag from: ${EXPRS.map(e => '[' + e + ']').join(' ')}`;
     if (inLesson) showLine(L('resume'), { expr: 'smug', onNext: resume });
     else resume();
   } : null });
+}
+
+
+// Crop empty margins so the slide content fills the whiteboard.
+function trimSlideMargins(img) {
+  if (!img || img.dataset.trimmed) return;
+  const w = img.naturalWidth, h = img.naturalHeight;
+  if (!w || !h) return;
+  try {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0);
+    const px = ctx.getImageData(0, 0, w, h).data;
+    const at = (x, y) => { const i = (y * w + x) * 4; return [px[i], px[i+1], px[i+2], px[i+3]]; };
+    const corners = [at(1, 1), at(w - 2, 1), at(1, h - 2), at(w - 2, h - 2)];
+    const bg = [0, 1, 2].map(k => Math.round(corners.reduce((s, c) => s + c[k], 0) / corners.length));
+    const diff = (x, y) => {
+      const i = (y * w + x) * 4;
+      if (px[i+3] < 12) return 0;
+      return Math.abs(px[i] - bg[0]) + Math.abs(px[i+1] - bg[1]) + Math.abs(px[i+2] - bg[2]);
+    };
+    let minX = w, minY = h, maxX = -1, maxY = -1;
+    const step = Math.max(1, Math.floor(Math.min(w, h) / 700));
+    for (let y = 0; y < h; y += step) {
+      for (let x = 0; x < w; x += step) {
+        if (diff(x, y) > 42) {
+          if (x < minX) minX = x;
+          if (y < minY) minY = y;
+          if (x > maxX) maxX = x;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+    if (maxX < 0) return;
+    const pad = Math.round(Math.min(w, h) * 0.035);
+    minX = Math.max(0, minX - pad); minY = Math.max(0, minY - pad);
+    maxX = Math.min(w - 1, maxX + pad); maxY = Math.min(h - 1, maxY + pad);
+    const cw = maxX - minX + 1, ch = maxY - minY + 1;
+    if (cw > w * 0.96 && ch > h * 0.96) { img.dataset.trimmed = '1'; return; }
+    if (cw < w * 0.2 || ch < h * 0.15) return;
+    const out = document.createElement('canvas');
+    out.width = cw; out.height = ch;
+    out.getContext('2d').drawImage(c, minX, minY, cw, ch, 0, 0, cw, ch);
+    img.dataset.trimmed = '1';
+    img.src = out.toDataURL('image/png');
+  } catch (e) { /* tainted or unavailable canvas: leave the slide as drawn */ }
 }

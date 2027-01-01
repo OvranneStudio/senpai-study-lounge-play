@@ -436,7 +436,8 @@ body.changing #menu[inert]{opacity:0!important;pointer-events:none!important;tra
   body.changing #aside{z-index:6!important}
   /* R2-4: trophy banner moves into the free area left of an open drawer, below the top HUD */
   body:has(.drawer:not(.hidden)) .rt-fan{left:calc((100vw - min(420px,100vw)) / 2 - 40px);top:84px}
-  /* R2-5: lesson lines are capped at two lines (scroll for more) so the controls never climb onto the board */
-  body.board-on #dlgText{max-height:3.05em;overflow-y:auto;scrollbar-width:thin}
+  /* R3-1: lesson lines are not capped; board clearance follows the dialogue height (js/tidy.js). Right padding keeps the continue heart off the text. */
+  #dlgText{padding-right:42px!important;box-sizing:border-box}
+  body.board-on #dlgText{max-height:none;overflow:visible}
   body.board-on .slide-wrap img{width:100%;height:100%;object-fit:contain}
 }

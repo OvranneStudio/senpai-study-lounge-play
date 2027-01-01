@@ -25,6 +25,14 @@
       el.style.left = d[0] / 12.8 + '%'; el.style.top = d[1] / 16.4 + '%'; el.style.width = d[2] / 12.8 + '%'; el.style.height = d[3] / 16.4 + '%';
       el.querySelectorAll('div').forEach((c) => { if (c !== el._m) c.style.backgroundImage = url; });
       el._m.style.webkitMaskImage = el._m.style.maskImage = url; x = y = tx = ty = 0;
+      // R3-2: Momo's lash cell is an opaque skin rectangle. Feather its border to transparent so the patch has no straight edge.
+      const mioFace = /mio-eyes/.test(url);
+      const feather = 'linear-gradient(to right, transparent 0%, rgba(0,0,0,.45) 5%, #000 13%, #000 87%, rgba(0,0,0,.45) 95%, transparent 100%), linear-gradient(to bottom, transparent 0%, rgba(0,0,0,.5) 7%, #000 16%, #000 76%, rgba(0,0,0,.4) 88%, transparent 100%)';
+      el.style.webkitMaskImage = el.style.maskImage = mioFace ? feather : '';
+      el.style.webkitMaskSize = el.style.maskSize = mioFace ? '100% 100%' : '';
+      el.style.webkitMaskRepeat = el.style.maskRepeat = mioFace ? 'no-repeat' : '';
+      el.style.webkitMaskComposite = mioFace ? 'source-in' : '';
+      el.style.maskComposite = mioFace ? 'intersect' : '';
     }
     el.style.zIndex = zTop + 5; el.style.opacity = t - since > 220 ? 1 : 0;
     const r = el.getBoundingClientRect();
