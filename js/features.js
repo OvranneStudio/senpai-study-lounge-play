@@ -21,7 +21,8 @@ const OUTFIT_CLOTHES = {
   yukata: [['robe', '#3f5aa6'], ['scarf', '#f4a6c6']],
   winter: [['coat', '#c95b5b'], ['scarf', '#f3efe8']]
 };
-let roomUsed = false; // the first curtain of the session is the long one
+let roomUsed = false;
+function hidePeek() { const a = $('aside'); if (a) a.classList.add('hidden'); if (typeof asideTimer !== 'undefined') clearTimeout(asideTimer); } // the first curtain of the session is the long one
 async function changingRoom(from, done) {
   const f = $('fitting');
   if (!f || document.hidden) { await preload(spriteSrc()); renderSprite(); return done(); }
@@ -37,6 +38,7 @@ async function changingRoom(from, done) {
   if (quick) {
     // quick path: no clothes toss, the curtain just opens again
     f.classList.remove('closed'); f.classList.add('opening'); sfx('curtain'); sfx('heart');
+    hidePeek();
     await sleep(380);
     document.body.classList.remove('changing');
     setTimeout(() => { if (f.classList.contains('opening')) f.classList.add('hidden'); }, 4000);
@@ -56,6 +58,7 @@ async function changingRoom(from, done) {
   await sleep(1250);
   if (Math.random() < .5) { aside(peekLine()); await sleep(700); }
   f.classList.remove('rustle', 'closed'); f.classList.add('opening'); sfx('curtain'); sfx('heart');
+  hidePeek();
   await sleep(450);
   document.body.classList.remove('changing');
   setTimeout(() => { if (f.classList.contains('opening')) f.classList.add('hidden'); }, 4000);

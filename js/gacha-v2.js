@@ -546,7 +546,9 @@ const GACHA_V2 = (() => {
 
     await new Promise(res => {
       if (skipped) return res();
-      const done = () => {
+      const done = (e) => {
+        // the summon click must not bubble on to the fast-forward handler added right after this resolves
+        if (e && e.stopPropagation) e.stopPropagation();
         pack.removeEventListener('click', done);
         hint.removeEventListener('click', done);
         res();
@@ -563,12 +565,18 @@ const GACHA_V2 = (() => {
     hint.classList.add('hidden');
 
     const cx = innerWidth * 0.5, cy = innerHeight * 0.48;
+    // Fast-forward only on a NEW pointerdown that starts after the summon animation began, and never
+    // within 400 ms of the summon (the summon tap's own click/pointer events must not cancel the beats).
+    const summonAt = performance.now();
+    let fastArmed = false;
     const onFastTap = (e) => {
-      if (e.target.closest('#gv2Skip')) return;
+      if (!fastArmed || performance.now() - summonAt < 400) return;
+      if (e.target.closest && e.target.closest('#gv2Skip')) return;
       speedUp = true;
       wakeAll();
     };
-    el.addEventListener('click', onFastTap);
+    el.addEventListener('pointerdown', onFastTap);
+    setTimeout(() => { fastArmed = true; }, 400);
 
     if (!skipped && !reduce()) {
       const steps = ['R', 'SR', 'SSR', 'UR'].slice(0, RANK[best] + 1);
@@ -605,7 +613,7 @@ const GACHA_V2 = (() => {
       pack.classList.remove('shake');
     }
 
-    el.removeEventListener('click', onFastTap);
+    el.removeEventListener('pointerdown', onFastTap);
     VFX.setRar(best);
 
     if (!skipped) {
@@ -657,7 +665,7 @@ const GACHA_V2 = (() => {
           playSfx('shuffle');
           setTimeout(() => { if (!ac.signal.aborted && !skipped) VFX.converge(cx, cy, best, 14, 190, 0.5); }, 320);
           await Promise.race([
-            wait(1150),
+            wait(1320),
             new Promise(r => ac.signal.addEventListener('abort', r, { once: true })),
           ]);
           wrap.classList.remove('shuffle');
@@ -665,7 +673,7 @@ const GACHA_V2 = (() => {
           wrap.classList.add('spin');
           playSfx('roll');
           await Promise.race([
-            wait(860),
+            wait(1000),
             new Promise(r => ac.signal.addEventListener('abort', r, { once: true })),
           ]);
           wrap.classList.remove('spin');
