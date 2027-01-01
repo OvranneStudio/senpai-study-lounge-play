@@ -346,6 +346,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 /* Desktop whiteboard clearance below #topRight + keep #aside clear of #board */
 @media (min-width:901px){
   body.board-on #board{top:max(134px,var(--board-top,134px)) !important;height:calc(100vh - max(134px,var(--board-top,134px)) - 296px) !important}
-  body.board-on.choosing #board{height:calc(100vh - max(134px,var(--board-top,134px)) - 256px) !important}
+  body.board-on.choosing #board{height:calc(100vh - max(134px,var(--board-top,134px)) - 392px) !important;min-height:220px !important}
   body.board-on #aside{left:max(18px,2vw) !important;right:auto !important;transform:none !important;max-width:min(248px,19vw) !important;top:116px !important}
 }

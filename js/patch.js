@@ -71,7 +71,7 @@ $('streakChip').onclick = openCalendar;
 $('btnCalendar').onclick = openCalendar;
 setTimeout(function inkLater() {
   if (!STAMP.owesInk()) return;
-  const busy = S.mode !== 'idle' || !$('daily').classList.contains('hidden') || document.querySelector('.modal:not(.hidden), .drawer:not(.hidden), #title:not(.hidden), #sceneLoad:not(.hidden)');
+  const busy = !S.introDone || S.mode !== 'idle' || !$('daily').classList.contains('hidden') || document.querySelector('#starter:not(.hidden), .modal:not(.hidden), .drawer:not(.hidden), #title:not(.hidden), #sceneLoad:not(.hidden)');
   if (busy) return setTimeout(inkLater, 2500);
   STAMP.show(null);
 }, 3000);
