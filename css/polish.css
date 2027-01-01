@@ -581,3 +581,32 @@ body.changing #menu[inert]{opacity:0!important;pointer-events:none!important;tra
   }
   body.board-on:has(.drawer:not(.hidden)) #choices.many{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px!important}
 }
+
+/* --- Round 6: separate name plate and controls in closed-drawer layouts on narrower desktops --- */
+@media (min-width:901px) and (max-width:1439px){
+  body:not(:has(.drawer:not(.hidden))) #dlgTop[data-r6]{gap:8px;padding-left:8px;padding-right:8px}
+  body:not(:has(.drawer:not(.hidden))) #dlgTop[data-r6] #nameplate{padding:6px 18px 8px 12px;gap:6px;flex:0 1 auto}
+  body:not(:has(.drawer:not(.hidden))) #dlgTop[data-r6] #nameplate .np-en{font-size:15px}
+  body:not(:has(.drawer:not(.hidden))) #dlgTop[data-r6] #nameplate .np-jp{font-size:11px;flex:0 100 auto}
+  body:not(:has(.drawer:not(.hidden))) #dlgTop[data-r6] #quick{gap:3px;flex-shrink:0}
+  body:not(:has(.drawer:not(.hidden))) #dlgTop[data-r6] #quick .qb{padding-left:6px;padding-right:6px;white-space:nowrap;flex-shrink:0}
+  body:not(:has(.drawer:not(.hidden))) #dlgTop[data-r6] #voicePill{gap:3px;white-space:nowrap}
+  body:not(:has(.drawer:not(.hidden))) #dlgTop[data-r6="hide"] #nameplate .np-jp{display:none}
+}
+
+#qHelp .help-short{display:none}
+@media (min-width:901px) and (max-width:1439px){
+  body:not(:has(.drawer:not(.hidden))) #dlgTop[data-r6="short"] #nameplate .np-jp,
+  body:not(:has(.drawer:not(.hidden))) #dlgTop[data-r6="wide"] #nameplate .np-jp{display:none}
+  body:not(:has(.drawer:not(.hidden))) #dlgTop[data-r6="short"] #qHelp .help-full,
+  body:not(:has(.drawer:not(.hidden))) #dlgTop[data-r6="wide"] #qHelp .help-full{display:none}
+  body:not(:has(.drawer:not(.hidden))) #dlgTop[data-r6="short"] #qHelp .help-short,
+  body:not(:has(.drawer:not(.hidden))) #dlgTop[data-r6="wide"] #qHelp .help-short{display:inline}
+  body:not(:has(.drawer:not(.hidden))):has(#dlgTop[data-r6="wide"]) #console,
+  body.board-on:not(:has(.drawer:not(.hidden))):has(#dlgTop[data-r6="wide"]) #board{
+    width:max(min(860px,50vw),min(560px,calc(97.8vw - 16px)))!important
+  }
+  body.board-on:not(:has(.drawer:not(.hidden))):has(#dlgTop[data-r6="wide"]) #choices:not(.hidden){
+    width:calc(max(min(48vw,760px),min(560px,calc(97.8vw - 16px))) - 32px)!important
+  }
+}

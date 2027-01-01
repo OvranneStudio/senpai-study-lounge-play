@@ -86,6 +86,55 @@ function fitBoardToDialogue() {
 
 
 // Round 5: lay out the lesson board, progress pill and left-hand notices beside an open right drawer.
+
+// Round 6: locate the current tutor's face so reaction bubbles can stay clear of it.
+function tutorFaceRect() {
+  const wrap = $('charWrap');
+  if (!wrap) return null;
+  const w = wrap.getBoundingClientRect();
+  const box = (x, y, ww, hh) => ({
+    left:w.left + w.width * x / 1280, top:w.top + w.height * y / 1640,
+    right:w.left + w.width * (x + ww) / 1280, bottom:w.top + w.height * (y + hh) / 1640
+  });
+  const front = typeof spriteFront !== 'undefined' && $(spriteFront);
+  const src = (front && front.getAttribute('src')) || (typeof spriteSrc === 'function' ? spriteSrc() : '');
+  let eye = null;
+  if (src && typeof EYE_DATA !== 'undefined') {
+    const clean = src.split('?')[0].split('#')[0];
+    const base = clean.replace(/-p\d\.(webp|svg)$/, '.$1');
+    const alt = base.replace(/\.svg$/, '.webp');
+    eye = EYE_DATA[clean] || EYE_DATA[base] || EYE_DATA[alt] || EYE_DATA[base.replace(/\.webp$/, '.svg')] || null;
+  }
+  if (eye) {
+    const cx = eye[0] + eye[2] / 2, cy = eye[1] + eye[3] / 2;
+    const half = Math.max(eye[2] * .62, 135);
+    return box(cx - half, cy - 145, half * 2, 325);
+  }
+  let f = null;
+  try {
+    const outfit = isMio() ? S.mioOutfit : isAoi() ? S.outfit : S.rinOutfit;
+    f = faceFor(outfit, currentExpr) || faceFor(outfit, 'explaining');
+    if (!f && typeof newSwim === 'function' && newSwim()) f = { left:470 / 12.8, top:200 / 16.4, width:380 / 12.8 };
+  } catch (e) { f = null; }
+  if (f) {
+    // Face sheets are wider than the face itself.
+    const fw = Math.min(380, f.width * 12.8);
+    return box(f.left * 12.8 + 55, f.top * 16.4, Math.max(220, fw - 110), 310);
+  }
+  const layer = $('lifeImg');
+  if (layer && layer.getAttribute('src') && layer.style.clipPath) {
+    const m = layer.style.clipPath.match(/inset\(\s*([\d.]+)%\s+([\d.]+)%\s+([\d.]+)%\s+([\d.]+)%/);
+    if (m) {
+      const r = layer.getBoundingClientRect();
+      const l = r.left + r.width * +m[4] / 100, rr = r.right - r.width * +m[2] / 100;
+      const t = r.top + r.height * +m[1] / 100, b = r.bottom - r.height * +m[3] / 100;
+      const inset = (rr - l) * .14;
+      return { left:l + inset, right:rr - inset, top:t, bottom:b };
+    }
+  }
+  return box(450, 140, 380, 400);
+}
+
 (function drawerLayout() {
   const body = document.body;
   const vars = ['--r5-board-top','--r5-board-h','--r5-choices-bottom','--r5-choices-max','--r5-pill-top','--r5-pill-width','--r5-bond-width','--r5-tr-width','--r5-closed-center','--r5-closed-max','--r5-aside-left','--r5-aside-top','--r5-aside-max'];
@@ -206,6 +255,66 @@ function fitBoardToDialogue() {
         asideTop = Math.max(10, conTop - ah - 8);
       }
       asideTop = Math.max(10, Math.min(asideTop, innerHeight - ah - 12));
+      // Keep the previous position when it is free; otherwise find a place beside,
+      // above, or below the tutor's head without covering her face or other controls.
+      if (asideOn) {
+        const face = tutorFaceRect();
+        const hit = (a, b, pad = 0) => !!(a && b && Math.min(a.right, b.right + pad) - Math.max(a.left, b.left - pad) > 1 &&
+          Math.min(a.bottom, b.bottom + pad) - Math.max(a.top, b.top - pad) > 1);
+        const obstacles = [hud, tr, goals, pill, con, choices].filter(visible).map(e => e.getBoundingClientRect());
+        if (boardOn) obstacles.push({ left:boardLeft, right:boardRight, top:top, bottom:Math.max(top, conTop - 12) });
+        const measure = () => ({ w:as.offsetWidth, h:as.offsetHeight });
+        const free = (x, y, s) => {
+          const a = { left:x, top:y, right:x + s.w, bottom:y + s.h };
+          return x >= 12 && y >= 10 && a.right <= edge - 12 && a.bottom <= innerHeight - 12 &&
+            !hit(a, face, 10) && !obstacles.some(o => hit(a, o, 4));
+        };
+        let s = measure();
+        const initialX = Math.max(12, Math.min(asideLeft, edge - 12 - s.w));
+        if (face && (boardOn || !free(initialX, asideTop, s))) {
+          // Lesson bubbles already have reserved space; only relocate them if they cover the face.
+          const lessonClear = boardOn && !hit({ left:initialX, top:asideTop, right:initialX + s.w, bottom:asideTop + s.h }, face, 10);
+          if (!lessonClear) {
+            const upper = Math.max(12, hudBottom + 10);
+            const candidates = [
+              { max:250, x:() => Math.max(face.right + 14, edge - 16 - measure().w), y:() => Math.max(upper, face.top) },
+              { max:Math.floor(edge - 16 - (face.right + 14)), x:() => face.right + 14, y:() => Math.max(upper, face.top) },
+              { max:Math.min(250, Math.floor(face.left - 14 - 16)), x:() => 16, y:() => Math.max(upper, face.top) },
+              { max:220, x:() => (face.left + face.right - measure().w) / 2, y:() => face.top - measure().h - 14 },
+              { max:250, x:() => 16, y:() => face.bottom + 14 },
+              { max:250, x:() => edge - 16 - measure().w, y:() => face.bottom + 14 },
+              { max:Math.floor(edge - 32), x:() => 16, y:() => face.bottom + 14 },
+              { max:320, x:() => edge - 16 - measure().w, y:() => conTop - measure().h - 10 }
+            ];
+            let placed = false;
+            for (const c of candidates) {
+              if (c.max < 140) continue;
+              set('--r5-aside-max', Math.min(320, c.max));
+              s = measure();
+              const x = Math.round(c.x()), y = Math.round(c.y());
+              if (free(x, y, s)) {
+                asideLeft = x; asideTop = y; asideMax = Math.min(320, c.max);
+                placed = true; break;
+              }
+            }
+            if (!placed && !boardOn) {
+              // Last resort: place the smaller bubble over the upper part of the dialogue area,
+              // still clear of the face whenever possible.
+              set('--r5-aside-max', Math.min(250, edge - 32));
+              s = measure();
+              asideLeft = Math.max(12, edge - 16 - s.w);
+              asideTop = Math.max(10, Math.min(innerHeight - s.h - 12, Math.max(conTop + 44, face.bottom + 12)));
+              if (hit({ left:asideLeft, top:asideTop, right:asideLeft + s.w, bottom:asideTop + s.h }, face, 10)) {
+                asideLeft = 16;
+              }
+              asideMax = Math.min(250, edge - 32);
+            } else if (!placed) {
+              set('--r5-aside-max', asideMax);
+            }
+          }
+        }
+      }
+
       set('--r5-aside-top', asideTop);
       set('--r5-aside-left', Math.max(12, Math.min(asideLeft, edge - 12 - (asideOn ? as.getBoundingClientRect().width : 0))));
 
@@ -261,6 +370,10 @@ function fitBoardToDialogue() {
     mo.observe(asideEl, { childList:true, characterData:true, subtree:true });
     asideEl.addEventListener('animationend', schedule);
   }
+  ['charImg','charImg2','faceImg','faceImg2'].forEach(id => {
+    const e = $(id);
+    if (e) mo.observe(e, { attributes:true, attributeFilter:['src'] });
+  });
   addEventListener('resize', schedule);
   document.addEventListener('transitionend', e => {
     if (e.target && ['console','topRight','char'].includes(e.target.id)) schedule();
@@ -275,4 +388,53 @@ function fitBoardToDialogue() {
     schedule();
   });
   schedule();
+})();
+
+
+// Round 6: with drawers closed on narrower desktops, keep every name and dialogue control separate.
+(function closedNameLayout() {
+  const top = $('dlgTop'), plate = $('nameplate'), quick = $('quick');
+  if (!top || !plate || !quick) return;
+  const jp = plate.querySelector('.np-jp'), en = plate.querySelector('.np-en');
+  let queued = false;
+  function cramped() {
+    const p = plate.getBoundingClientRect(), q = quick.getBoundingClientRect(), e = en.getBoundingClientRect();
+    if (!p.width || !q.width) return false;
+    if (p.right > q.left - 6) return true;
+    if (e.right > p.right - 10 || e.left < p.left) return true;
+    return getComputedStyle(jp).display !== 'none' && jp.scrollWidth > jp.clientWidth + 1;
+  }
+  function update() {
+    queued = false;
+    const closed = !document.querySelector('.drawer:not(.hidden)');
+    delete top.dataset.r6;
+    if (closed && innerWidth >= 901 && innerWidth < 1440) {
+      if (cramped()) {
+        top.dataset.r6 = 'compact';
+        if (cramped()) {
+          top.dataset.r6 = 'hide';
+          if (cramped()) {
+            const help = $('qHelp');
+            if (help && !help.classList.contains('hidden')) top.dataset.r6 = 'short';
+            if (cramped()) top.dataset.r6 = 'wide';
+          }
+        }
+      }
+    }
+  }
+  function scheduleNames() {
+    if (!queued) { queued = true; requestAnimationFrame(update); }
+  }
+  const mo = new MutationObserver(scheduleNames);
+  mo.observe(plate, { childList:true, characterData:true, subtree:true });
+  mo.observe(quick, { childList:true, characterData:true, subtree:true, attributes:true, attributeFilter:['class'] });
+  document.querySelectorAll('.drawer').forEach(d => mo.observe(d, { attributes:true, attributeFilter:['class'] }));
+  let lastWidth = 0;
+  if (window.ResizeObserver) new ResizeObserver(() => {
+    const width = top.getBoundingClientRect().width;
+    if (Math.abs(width - lastWidth) > .5) { lastWidth = width; scheduleNames(); }
+  }).observe(top);
+  addEventListener('resize', scheduleNames);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(scheduleNames);
+  update();
 })();
