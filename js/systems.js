@@ -137,7 +137,7 @@ function openShop(tab = shopTab) { shopTab = tab; renderShop(); openModal('shopM
 // the sticker outline (SVG feMorphology on the full-size character) re-rasters every idle frame (6 -> 53 fps headless without it); the shop and pack screens cover the scene, so drop it while either is open
 { let was = false; const els = ['shopModal', 'pack'].map($), b = document.body.classList;
   const sync = () => { const open = els.some(e => !e.classList.contains('hidden'));
-    if (open && b.contains('sticker')) { was = true; b.remove('sticker'); } else if (!open && was) { was = false; if (load('stickerOutline', true)) b.add('sticker'); } };
+    if (open && b.contains('sticker')) { was = true; b.remove('sticker'); } else if (!open && was) { was = false; if (load('stickerOutline', false)) b.add('sticker'); } };
   els.forEach(e => new MutationObserver(sync).observe(e, { attributes: true, attributeFilter: ['class'] })); }
 const YEN = (n) => `<span class="price"><span class="coin sm" aria-hidden="true">¥</span>${Math.round(n).toLocaleString('en-US')}</span>`;
 function renderShop() {

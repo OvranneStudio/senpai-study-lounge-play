@@ -44,16 +44,16 @@ async function changingRoom(from, done) {
   }
   f.classList.add('rustle'); sfx('rustle');
   aside(peekLine());
-  const pieces = OUTFIT_CLOTHES[from] || (String(from).startsWith('swim') ? [['towel', '#ffffff'], ['hat', '#ecd193']] : OUTFIT_CLOTHES.teacher);
-  pieces.forEach(([kind, color], i) => {
-    const el = document.createElement('i'); el.className = 'ft-cloth';
-    el.innerHTML = CLOTH[kind](color);
-    el.style.setProperty('--dx', (i % 2 ? 1 : -1) * (13 + Math.random() * 6) + 'vh');
-    el.style.setProperty('--rot', ((i % 2 ? 1 : -1) * (140 + Math.random() * 160)).toFixed(0) + 'deg');
-    el.style.animationDelay = (.25 + i * .6) + 's';
-    toss.appendChild(el); setTimeout(() => sfx('toss'), 250 + i * 600);
-  });
-  await sleep(450 + pieces.length * 600 + 650);
+  // subtle golden shimmer motes along the curtain instead of placeholder icons
+  for (let i = 0; i < 8; i++) {
+    const sp = document.createElement('i'); sp.className = 'ft-spark';
+    sp.style.setProperty('--sx', (16 + Math.random() * 68).toFixed(1) + '%');
+    sp.style.setProperty('--sy', (18 + Math.random() * 62).toFixed(1) + '%');
+    sp.style.setProperty('--sd', (0.15 + i * 0.16).toFixed(2) + 's');
+    sp.style.setProperty('--ss', (0.7 + Math.random() * 0.7).toFixed(2));
+    toss.appendChild(sp);
+  }
+  await sleep(1250);
   if (Math.random() < .5) { aside(peekLine()); await sleep(700); }
   f.classList.remove('rustle', 'closed'); f.classList.add('opening'); sfx('curtain'); sfx('heart');
   await sleep(450);
@@ -198,21 +198,39 @@ $('missionModal').onclick = (e) => {
 };
 
 // ---------------------------------------------------------------- intro: name → age check → major
+const RIN_MAJOR_LINES = [
+  "%m. Demanding, if you take it seriously. I expect you to.",
+  "%m—good. Clear principles, no room for hand-waving.",
+  "%m. I can work with that. Don't fall behind."
+];
+const MIO_MAJOR_LINES = [
+  "%m?! Ooh, that sounds so interesting! I can't wait to study it with you!",
+  "Ooh, %m! I'll make sure every chapter feels like a story you actually want to read~",
+  "%m! Leave it to me—we're going to crush your classes together!"
+];
 function askAge(then) {
   showLine({ aoi: "Before we get any closer… how old are you? Senpai has rules, you know~", rin: "Before we go on. How old are you? I have rules about who I tutor.", mio: "Ah, wait! Before we get closer, how old are you? There are rules, okay~" }[S.tutor], { expr: 'wink' });
   askInline({ placeholder: 'Your age', button: 'Tell her', maxLength: 3, onSubmit: (v) => {
     const n = parseInt(v, 10);
-    if (!(n >= 1 && n <= 120)) return aside('A real number, please~', { voice: false });
+    if (!(n >= 1 && n <= 120)) return aside({ aoi: 'A real number, please~', rin: 'Enter an actual number.', mio: 'Hehe, a real number please~!' }[S.tutor], { voice: false });
     hideChoices();
     if (n < 18) { store('ageBlocked', true); return showAgeBlock(); }
     S.ageOk = true; store('ageOk', true);
-    showLine(n >= 25 ? "Mm, a little more mature. I like that~" : "Perfect. Just checking~ Now I don't have to hold back.", { expr: 'smug', onNext: then });
+    const ageReply = {
+      aoi: n >= 25 ? "Mm, a little more mature. I like that~" : "Perfect. Just checking~ Now I don't have to hold back.",
+      rin: n >= 25 ? "Good. An adult who should know how to take notes properly." : "Fine. That's all I needed to verify. Let's keep this focused.",
+      mio: n >= 25 ? "Ooh, a little older! That's super cool—I'll still cheer you on just as hard!" : "Yay, all clear! Now I can really go all out tutoring you~!"
+    }[S.tutor];
+    showLine(ageReply, { expr: S.tutor === 'mio' ? 'laughing' : 'smug', onNext: then });
   } });
   const inp = $('choices').querySelector('input'); if (inp) { inp.type = 'number'; inp.inputMode = 'numeric'; inp.min = '1'; inp.max = '120'; }
 }
 function setMajor(m, then) {
   S.major = m.replace(/\s+/g, ' ').trim().slice(0, 40); store('major', S.major); hideChoices();
-  const line = /undecided|not sure|idk/i.test(S.major) ? "Undecided? Good. That means I still get to be a bad influence on you~" : pick(MAJOR_LINES);
+  const und = /undecided|not sure|idk/i.test(S.major);
+  const line = und
+    ? { aoi: "Undecided? Good. That means I still get to be a bad influence on you~", rin: "Undecided. Fine—we'll build fundamentals until you pick a lane.", mio: "Undecided? That's totally okay! We can explore a little bit of everything together~!" }[S.tutor]
+    : (S.tutor === 'rin' ? pick(RIN_MAJOR_LINES) : S.tutor === 'mio' ? pick(MIO_MAJOR_LINES) : pick(MAJOR_LINES));
   showLine(line, { expr: 'impressed', onNext: () => giftMajorOutfit(then) });
 }
 // once per player: Aoi gives an outfit that fits their major and changes into it
@@ -228,18 +246,48 @@ function giftMajorOutfit(then) {
   grantMajorWear();
   if (load('majorGift', '')) return then();
   const o = majorOutfitFor(S.major); if (!o) return then();
+  const k = majorKeyFor(S.major);
   store('majorGift', o.id);
   if (!S.owned.includes(o.id)) { S.owned.push(o.id); save.owned(); }
+  const giftCopy = {
+    aoi: o.gift,
+    rin: "Since you're studying %m, I brought something fitting for our sessions. Wait outside the curtain.",
+    mio: "Wait, wait! Since you're studying %m, I picked out a special outfit just for our study sessions! Close your eyes for one second~!"
+  }[S.tutor];
+  const revealCopy = {
+    aoi: o.reveal,
+    rin: "Practical, suited to %m. Stop staring and open your notes.",
+    mio: "Ta-da~! My %m study look! Do I look the part? Hehe, let's do our best!"
+  }[S.tutor];
+  const beachCopy = {
+    aoi: "I'll change into it once we leave the beach. Promise~",
+    rin: "I'll wear it once we're back indoors.",
+    mio: "I'll put it on as soon as we leave the beach, okay~!"
+  }[S.tutor];
   hideChoices(); emote('sparkle'); sfx('rustle'); shy();
-  showLine(o.gift, { expr: 'blush', onNext: () => {
-    if (isSwim(S.outfit)) { store('landOutfit', o.id); renderWardrobe(); return showLine("I'll change into it once we leave the beach. Promise~", { expr: 'wink', onNext: then }); }
+  showLine(giftCopy, { expr: 'blush', onNext: () => {
+    if (isRin()) {
+      const id = 'rin-major-' + majorWearKey('rin', k);
+      if (S.location === 'beach') { renderWardrobe(); return showLine(beachCopy, { expr: 'wink', onNext: then }); }
+      const from = S.rinOutfit;
+      S.rinOutfit = id; store('rinOutfit', id); renderWardrobe();
+      return changingRoom(from, () => { shy(); heartsUp(3); setExpr('blush'); showLine(revealCopy, { expr: 'blush', onNext: then }); });
+    }
+    if (isMio()) {
+      const id = 'mio-major-' + majorWearKey('mio', k);
+      if (S.location === 'beach') { renderWardrobe(); return showLine(beachCopy, { expr: 'wink', onNext: then }); }
+      const from = S.mioOutfit;
+      S.mioOutfit = id; store('mioOutfit', id); renderWardrobe();
+      return changingRoom(from, () => { shy(); heartsUp(3); setExpr('blush'); showLine(revealCopy, { expr: 'blush', onNext: then }); });
+    }
+    if (isSwim(S.outfit)) { store('landOutfit', o.id); renderWardrobe(); return showLine(beachCopy, { expr: 'wink', onNext: then }); }
     const from = S.outfit;
     S.outfit = o.id; save.outfit(); store('landOutfit', o.id); renderWardrobe();
-    changingRoom(from, () => { shy(); heartsUp(3); setExpr('blush'); showLine(o.reveal, { expr: 'blush', onNext: then }); });
+    changingRoom(from, () => { shy(); heartsUp(3); setExpr('blush'); showLine(revealCopy, { expr: 'blush', onNext: then }); });
   } });
 }
 function askMajor(then) {
-  showLine("And what are you studying? Your major, I mean. I want to know what kind of nerd I'm dealing with~", { expr: 'smug' });
+  showLine({ aoi: "And what are you studying? Your major, I mean. I want to know what kind of nerd I'm dealing with~", rin: "What's your major? I tailor my examples to what you actually study.", mio: "Oh, oh! What's your major? Tell me what you're studying so I can pick the best examples~!" }[S.tutor], { expr: S.tutor === 'mio' ? 'laughing' : 'smug' });
   askInline({ placeholder: 'Your major', button: "That's it", maxLength: 40, onSubmit: (v) => setMajor(v, then),
     extra: MAJOR_CHIPS.map(m => ({ label: m, onClick: () => setMajor(m, then) })) });
   $('choices').classList.add('chips');
@@ -260,8 +308,9 @@ function pickStarter(then) {
   el.addEventListener('focusin', (e) => { const c = e.target.closest('.st-card'); if (c && c.dataset.id !== el.dataset.on) { el.dataset.on = c.dataset.id; say(c.dataset.id); } });
   el.addEventListener('click', (e) => { const c = e.target.closest('.st-card'); if (!c || el.dataset.done) return; el.dataset.done = '1';
     stopSpeech(); sfx('select'); S.tutor = 'aoi'; if (c.dataset.id === 'aoi') { store('tutor', 'aoi'); renderTutor(); renderSprite(); renderHud(); } else setTutor(c.dataset.id);
+    checkIn(); // Day 1 check-in applies to whichever tutor the player chose
     // fade the picker out before the intro starts; reduced motion skips the wait
-    el.classList.add('out'); setTimeout(() => { el.remove(); then(); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 420); });
+    el.classList.add('out'); setTimeout(() => { document.body.classList.remove('picking-starter'); el.remove(); then(); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 420); });
   document.body.appendChild(el);
 }
 function playIntro() {
@@ -275,16 +324,18 @@ function playIntro() {
       hideChoices(); shy();
       showLine(TUTORS[S.tutor].named(S.name), { expr: 'blush', onNext: () => askAge(() => askMajor(() => {
         S.introDone = true; store('introDone', true);
-        playScript([{ text: STREAK_LINES.first, expr: 'wink', run: () => setTimeout(() => toast('Day 1 · streak started'), 300) }],
-          () => { showLine(`So, ${S.name}, what are we studying today?`, { expr: 'smug' }); offerStudy(); });
+        const firstLine = { aoi: STREAK_LINES.first, rin: "Day one logged. Keep the streak intact.", mio: "Yay, our very first day together! I'm putting a big heart on the calendar~!" }[S.tutor];
+        const readyLine = { aoi: `So, ${S.name}, what are we studying today?`, rin: `Now then, ${S.name}. What are we covering today?`, mio: `Okay, ${S.name}! What are we studying first today~?` }[S.tutor];
+        playScript([{ text: firstLine, expr: 'wink', run: () => setTimeout(() => toast('Day 1 · streak started'), 300) }],
+          () => { showLine(readyLine, { expr: S.tutor === 'mio' ? 'laughing' : 'smug' }); offerStudy(); });
       })) });
     } });
   });
 }
 function welcomeBack(ci) {
   if (S.ageOk && S.major) return load('majorGift', '') ? greetBack(ci)
-    : showLine(`Oh, ${nm()}~ I almost forgot. I got you something… well, for me to wear. For you.`, { expr: 'smug', onNext: () => giftMajorOutfit(() => greetBack(ci)) });
-  showLine(`Hey, ${nm()}~ Before we start… I realized I never asked you a couple of things.`, { expr: 'smug', onNext: () => {
+    : showLine({ aoi: `Oh, ${nm()}~ I almost forgot. I got you something… well, for me to wear. For you.`, rin: `${nm()}. Before we begin, I prepared an outfit for your major.`, mio: `Ooh, ${nm()}! I almost forgot—I picked out a special outfit for your major!` }[S.tutor], { expr: 'smug', onNext: () => giftMajorOutfit(() => greetBack(ci)) });
+  showLine({ aoi: `Hey, ${nm()}~ Before we start… I realized I never asked you a couple of things.`, rin: `${nm()}. Before we start, I need two details for my records.`, mio: `Hey, ${nm()}! Before we start, I realized I never asked you two quick things~` }[S.tutor], { expr: 'smug', onNext: () => {
     const major = () => S.major ? greetBack(ci) : askMajor(() => greetBack(ci));
     S.ageOk ? major() : askAge(major);
   } });

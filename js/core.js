@@ -162,7 +162,7 @@ function aiNotice(code) {
   try { if (typeof toast === 'function') toast(msg); else console.warn(msg); } catch (e) {}
 }
 
-async function aiViaWorker(prompt, { tier, images, onText, json }) {
+async function aiViaWorker(prompt, { tier, images, onText, json, silent = false }) {
   const body = { prompt: String(prompt), tier };
   if (images && images.length) {
     body.images = [];
@@ -172,34 +172,45 @@ async function aiViaWorker(prompt, { tier, images, onText, json }) {
       else if (typeof img === 'string') body.images.push({ media_type: 'image/jpeg', data: img });
     }
   }
-  let res;
-  try {
-    res = await fetch(WORKER_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Player-Id': playerId() },
-      body: JSON.stringify(body),
-    });
-  } catch (e) {
-    aiNotice('network');
-    throw Object.assign(new Error('unavailable'), { code: 'unavailable' });
-  }
-  let data = null;
-  try { data = await res.json(); } catch (e) {}
-  if (!res.ok || !data || typeof data.text !== 'string') {
+  const payload = JSON.stringify(body);
+  let lastCode = 'network';
+  for (let attempt = 0; attempt < 3; attempt++) {
+    let res = null;
+    try {
+      res = await fetch(WORKER_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Player-Id': playerId() },
+        body: payload,
+      });
+    } catch (e) {
+      lastCode = 'network';
+      if (attempt < 2) { await sleep(650 * (attempt + 1)); continue; }
+      if (!silent) aiNotice('network');
+      throw Object.assign(new Error('unavailable'), { code: 'unavailable' });
+    }
+    let data = null;
+    try { data = await res.json(); } catch (e) {}
+    if (res.ok && data && typeof data.text === 'string') {
+      const text = data.text.trim();
+      if (onText) { try { onText(text); } catch (e) {} }
+      return json ? parseJsonLoose(text) : text;
+    }
     const code = (data && data.error && data.error.code) || (res.status === 429 ? 'daily_limit' : 'unavailable');
-    aiNotice(code);
-    // 'unavailable' lets the existing offline fallbacks (offline lesson, retry buttons) kick in
-    throw Object.assign(new Error(code), { code: 'unavailable', reason: code });
+    lastCode = code;
+    if (code === 'daily_limit' || res.status === 429 || (res.status >= 400 && res.status < 500 && res.status !== 408)) {
+      if (!silent) aiNotice(code);
+      throw Object.assign(new Error(code), { code: 'unavailable', reason: code });
+    }
+    if (attempt < 2) { await sleep(650 * (attempt + 1)); continue; }
   }
-  const text = data.text.trim();
-  if (onText) { try { onText(text); } catch (e) {} }
-  return json ? parseJsonLoose(text) : text;
+  if (!silent) aiNotice(lastCode);
+  throw Object.assign(new Error(lastCode), { code: 'unavailable', reason: lastCode });
 }
 
-async function ai(prompt, { tier = 'default', images = null, onText = null, json = true } = {}) {
+async function ai(prompt, { tier = 'default', images = null, onText = null, json = true, silent = false } = {}) {
   await capsReady;
   if (!AI) throw Object.assign(new Error('unavailable'), { code: 'unavailable' });
-  if (AI === workerAI) return aiViaWorker(prompt, { tier, images, onText, json });
+  if (AI === workerAI) return aiViaWorker(prompt, { tier, images, onText, json, silent });
   const opts = { modelTier: tier, cache: false };
   if (images && images.length && aiImages) opts.images = images;
   if (onText) opts.onText = onText;
@@ -266,7 +277,7 @@ function jaName() {
   if (k && k.name === n) return k.kana;
   if (jaNameAsked !== n) {
     jaNameAsked = n;
-    ai('Write this person\'s first name the way a Japanese speaker would say it, in katakana (or keep it if it is already Japanese). Return ONLY JSON: {"kana":"..."}\nName: ' + JSON.stringify(n), { tier: 'quick' })
+    ai('Write this person\'s first name the way a Japanese speaker would say it, in katakana (or keep it if it is already Japanese). Return ONLY JSON: {"kana":"..."}\nName: ' + JSON.stringify(n), { tier: 'quick', silent: true })
       .then(r => { if (r && typeof r.kana === 'string' && r.kana.trim() && r.kana.length < 30) store('nameKana', { name: n, kana: r.kana.trim() }); }).catch(() => {});
   }
   return n;
@@ -279,7 +290,7 @@ function jaPrefetch(list) {
   if (!need.length) return null;
   const p = (async () => {
     try {
-      const r = await ai(JA_STYLE + '\n\nReturn ONLY JSON: {"ja":["..."]} with exactly one Japanese line per input line, in the same order.\n\nLines:\n' + JSON.stringify(need), { tier: 'quick' });
+      const r = await ai(JA_STYLE + '\n\nReturn ONLY JSON: {"ja":["..."]} with exactly one Japanese line per input line, in the same order.\n\nLines:\n' + JSON.stringify(need), { tier: 'quick', silent: true });
       const arr = r && r.ja;
       if (Array.isArray(arr)) { need.forEach((t, i) => { if (typeof arr[i] === 'string' && arr[i].trim()) jaCache[t] = arr[i].trim(); }); saveJaCache(); }
     } catch (e) {} finally { need.forEach(t => jaPending.delete(t)); }
@@ -662,7 +673,7 @@ async function renderSprite() {
 // Dec 24: swimsuits with extra poses (sprites/<id>-p2.webp, -p3.webp; same head so faces and eyes line up). She changes pose every 20-35 s.
 const AOI_NEW = { teacher: "teacher", cozy: "cozy", weekend: "weekend", yukata: "yukata", winter: "winter", "major-medical": "medical", "major-tech": "tech", "major-science": "science", "major-campus": "campus" }; // Dec 27: base outfits redrawn in the new style (sprites/aoi-new-<k>.webp, -p2, -p3)
 const RIN_NEW = { "": "base", "rin-base": "base", "rin-teacher": "teacher", "rin-cozy": "cozy", "rin-weekend": "weekend", "rin-yukata": "yukata", "rin-winter": "winter", "rin-swim-a1": "a1", "rin-swim-a2": "a2", "rin-swim-a3": "a3", "rin-swim-a4": "a4", "rin-swim-a5": "a5", "rin-swim-b1": "b1", "rin-swim-b2": "b2", "rin-swim-b3": "b3", "rin-swim-b4": "b4", "rin-swim-b5": "b5", "rin-swim-ur1": "ur1", "rin-major-medical": "medical", "rin-major-tech": "tech", "rin-major-science": "science", "rin-major-campus": "campus" }; // Rin new style
-const RIN_NEW_SVG = new Set(["teacher", "cozy", "weekend", "yukata", "winter", "a5", "b5", "ur1"]);
+const RIN_NEW_SVG = new Set(["base", "teacher", "cozy", "weekend", "yukata", "winter", "medical", "tech", "science", "campus", "a5", "b5", "ur1"]);
 const rinNewSrc = (id, p = 0) => { const k = RIN_NEW[id || ""]; return k ? `sprites/rin-new-${k}${p ? `-p${p}` : ""}.${RIN_NEW_SVG.has(k) ? "svg" : "webp"}` : null; };
 const MIO_NEW = { "": "new-teacher", "mio-base": "new-teacher", "mio-teacher": "new-teacher", "mio-cozy": "new-cozy", "mio-weekend": "new-weekend", "mio-yukata": "new-yukata", "mio-winter": "new-winter", "mio-major-medical": "new-medical", "mio-major-tech": "new-tech", "mio-major-science": "new-science", "mio-major-campus": "new-campus", "mio-swim-a1": "swim-a1", "mio-swim-a2": "swim-a2", "mio-swim-a3": "swim-a3", "mio-swim-a4": "swim-a4", "mio-swim-a5": "swim-a5", "mio-swim-b1": "swim-b1", "mio-swim-b2": "swim-b2", "mio-swim-b3": "swim-b3", "mio-swim-b4": "swim-b4", "mio-swim-b5": "swim-b5", "mio-swim-ur1": "swim-ur1" }; // Momo new style
 const mioNewSrc = (id, p = 0) => { const k = MIO_NEW[id || ""]; return k ? `sprites/mio-${k}${p ? `-p${p}` : ""}.svg` : null; };

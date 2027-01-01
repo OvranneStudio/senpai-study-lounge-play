@@ -60,7 +60,7 @@ MATERIAL:
 """
 ${ctx}
 """`;
-  const r = await ai(prompt, { tier: 'quick' });
+  const r = await ai(prompt, { tier: 'quick', silent: true });
   const qz = {}; ['1', '2', '3'].forEach(k => { qz[k] = ((r.quizzes || {})[k] || []).filter(validQ); });
   return { quizzes: qz, flashcards: (r.flashcards || []).filter(c => c && c.front && c.back) };
 }
@@ -424,7 +424,7 @@ function slideBatch(b) {
 
 You are teaching from the student's lecture slides. Deck: "${S.lecture.title}", ${DECK.slides.length} slides. These are slides ${from + 1} to ${to}.${prev ? ` So far the deck covered: ${prev}` : ''}
 ${aiImages ? 'The slide images are attached in order. Look at each one, including diagrams, graphs, tables and formulas.' : ''}
-For each slide, work out what it means and explain it like a brilliant tutor sitting next to the student: what the slide is really saying, why it matters, how it connects to earlier slides, decode any diagram, graph, table or formula, and give an example when it helps. Do NOT read the bullet points out loud or paraphrase them one by one. Title, agenda, outline, objectives and reference slides get one short line.
+For each slide, work out what it means and explain it like a brilliant tutor sitting next to the student: what the slide is really saying, why it matters, how it connects to earlier slides, decode any diagram, graph, table or formula, and give an example when it helps. Do NOT read the bullet points out loud or paraphrase them one by one. Start directly with the slide's content—never open with a greeting, welcome-back, or time-of-day comment. Title, agenda, outline, objectives and reference slides get one short line.
 For each slide give 1-4 spoken lines and 0-3 key points to note (under 60 chars each). Add a check question on roughly one content slide in three (never a title slide), otherwise "check": null.
 ${LINE_RULES}
 Return ONLY JSON: {${from === 0 ? '"deckTitle":"short title for the deck",' : ''}"slides":[{"n":${from + 1},"lines":[{"text":"...","expr":"explaining"}],"points":["..."],"check":${MCQ_SHAPE}}],"summary":"1-2 sentences on what these slides covered"}

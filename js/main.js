@@ -136,7 +136,7 @@ function setIdle(on) { store('idleMotion', on); document.body.classList.toggle('
 $('setIdle').onchange = (e) => setIdle(e.target.checked);
 setIdle(load('idleMotion', true));
 // the sticker SVG filter delays LCP (496 -> 180 ms); turn it on after first paint
-addEventListener('load', () => requestAnimationFrame(() => setSticker(load('stickerOutline', true))));
+addEventListener('load', () => requestAnimationFrame(() => setSticker(load('stickerOutline', false))));
 function setAuto(on) { S.auto = on; store('autoAdvance', on); $('qAuto').classList.toggle('on', on); if (on && !typing && onNextFn && !speaking) setTimeout(() => S.auto && advance(), 600); }
 $('setMusic').oninput = (e) => { AUDIO.prefs.music = +e.target.value; AUDIO.apply(); AUDIO.save(); };
 $('setSfx').oninput = (e) => { AUDIO.prefs.sfx = +e.target.value; AUDIO.apply(); AUDIO.save(); sfx('click'); };
@@ -265,7 +265,7 @@ $('charWrap').onclick = () => {
 let lastAct = Date.now();
 ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => { lastAct = Date.now(); }, true));
 setInterval(() => {
-  if (!$('title').classList.contains('hidden') || speaking) return;
+  if (!$('title').classList.contains('hidden') || speaking || S.mode !== 'idle') return;
   if (Date.now() - lastAct > 120000) { lastAct = Date.now(); emote('q'); if (!timerFocusing()) aside('idle'); }
 }, 15000);
 
@@ -286,11 +286,13 @@ $('titleNew').onclick = () => { if ($('titleNew').dataset.armed) { try { Object.
 async function startGame() {
   AUDIO.init(); AUDIO.start(); sfx('select');
   speak(''); // unlock audio inside the click
-  const ci = checkIn();
+  const back = !!(S.name && S.introDone);
+  const needsPick = !back && !load('starterPicked', false);
+  const ci = needsPick ? null : checkIn(); // fresh start defers checkIn until tutor is picked
+  if (needsPick) document.body.classList.add('picking-starter');
   $('title').classList.add('leaving');
-  if (!(S.name && S.introDone)) $('menu').inert = true; // sweep3: no clicks while the first scene loads
+  if (!back) $('menu').inert = true; // sweep3: no clicks while the first scene loads
   await loadScene(() => { $('title').classList.add('hidden'); $('title').classList.remove('leaving'); document.body.classList.remove('on-title'); renderHud(); renderScene(); }, [spriteSrc()]);
-  const back = S.name && S.introDone;
   // menu stays inert until the intro (features.js playIntro) sets introDone; store() fires ssl:store
   if (!back) { $('menu').inert = true; const w = () => { if (S.introDone) { $('menu').inert = false; removeEventListener('ssl:store', w); } }; addEventListener('ssl:store', w); }
   if (ci && back) await showDaily(ci);
@@ -307,7 +309,7 @@ function greetBack(ci) {
   }
   const L2 = S.lecture;
   lines.push({ text: L2 && !S.progress.done && L2.segments.length ? `Want to pick up “${L2.title}” where we left off? Or something new~` : 'So… what are we studying today?', expr: 'smug' });
-  playScript(lines.slice(0, -1), () => { const last = lines[lines.length - 1]; showLine(last.text, { expr: last.expr }); offerStudy(); });
+  playScript(lines.slice(0, -1), () => { if (S.mode !== 'idle') return; const last = lines[lines.length - 1]; showLine(last.text, { expr: last.expr }); offerStudy(); });
 }
 
 // ---------------------------------------------------------------- clock
