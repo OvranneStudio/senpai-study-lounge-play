@@ -122,7 +122,7 @@ function openSettings() {
   $('setVoice').checked = S.voiceOn;
   $('setAuto').checked = S.auto; $('setSticker').checked = document.body.classList.contains('sticker'); $('setIdle').checked = !document.body.classList.contains('idle-off'); $('setText').value = S.textSpeed; $('setTextVal').textContent = S.textSpeed < 16 ? 'Slow' : S.textSpeed < 30 ? 'Normal' : 'Fast';
   $('setReset').textContent = 'Start a new game'; resetArmed = false;
-  $('setMusic').value = AUDIO.prefs.music; $('setSfx').value = AUDIO.prefs.sfx;
+  $('setMusic').value = AUDIO.prefs.music; $('setSfx').value = AUDIO.prefs.sfx; if ($('setVoiceVol')) $('setVoiceVol').value = AUDIO.voiceVol();
   renderVoiceUi(); renderDev(); renderTutor(); openModal('settingsDrawer'); aside('settings');
 }
 function setVoice(on) { S.voiceOn = on; store('voiceOn', on); if (!on) stopSpeech(); renderVoiceUi(); }
@@ -140,6 +140,7 @@ addEventListener('load', () => requestAnimationFrame(() => setSticker(load('stic
 function setAuto(on) { S.auto = on; store('autoAdvance', on); $('qAuto').classList.toggle('on', on); if (on && !typing && onNextFn && !speaking) setTimeout(() => S.auto && advance(), 600); }
 $('setMusic').oninput = (e) => { AUDIO.prefs.music = +e.target.value; AUDIO.apply(); AUDIO.save(); };
 $('setSfx').oninput = (e) => { AUDIO.prefs.sfx = +e.target.value; AUDIO.apply(); AUDIO.save(); sfx('click'); };
+if ($('setVoiceVol')) $('setVoiceVol').oninput = (e) => { AUDIO.prefs.voice = +e.target.value; AUDIO.save(); };
 $('qAuto').onclick = (e) => { e.stopPropagation(); setAuto(!S.auto); toast(S.auto ? 'Auto on' : 'Auto off', 1200); };
 $('qLog').onclick = (e) => { e.stopPropagation(); openLog(); };
 $('qHide').onclick = (e) => { e.stopPropagation(); document.body.classList.add('ui-hidden'); $('unhide').classList.remove('hidden'); aside('hide'); };

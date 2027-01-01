@@ -2,8 +2,8 @@
    Everything is synthesised with Web Audio, so there are no audio files to load. */
 'use strict';
 const AUDIO = (() => {
-  let ctx = null, master, musicBus, xfade, xfTimer = null, duck, sfxBus, verb, timer = null, nextT = 0, step = 0, bar = 0, mood = 'day', crackle = null;
-  const prefs = Object.assign({ music: 0.45, sfx: 0.7 }, load('audioPrefs', {}));
+  let ctx = null, master, musicBus, xfade, xfTimer = null, duck, sfxDuck, sfxBus, verb, timer = null, nextT = 0, step = 0, bar = 0, mood = 'day', crackle = null;
+  const prefs = Object.assign({ music: 0.45, sfx: 0.7, voice: 0.9 }, load('audioPrefs', {}));
   const MOODS = {
     day:   { bpm: 76, drums: true,  shaker: false, prog: [[53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 60], [48, 52, 55, 59]], scale: [60, 62, 64, 67, 69, 72, 74, 76] },
     night: { bpm: 62, drums: false, shaker: false, prog: [[57, 60, 64, 71], [53, 57, 60, 64], [48, 52, 55, 59], [55, 59, 62, 64]], scale: [57, 60, 62, 64, 67, 69, 72] },
@@ -15,7 +15,8 @@ const AUDIO = (() => {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     ctx = new AC();
     master = ctx.createGain(); master.connect(ctx.destination);
-    sfxBus = ctx.createGain(); sfxBus.connect(master);
+    sfxDuck = ctx.createGain(); sfxDuck.connect(master);
+    sfxBus = ctx.createGain(); sfxBus.connect(sfxDuck);
     duck = ctx.createGain(); duck.connect(master);
     xfade = ctx.createGain(); xfade.connect(duck); // scene changes fade the music out and back in on the new mood
     musicBus = ctx.createGain(); musicBus.connect(xfade);
@@ -103,7 +104,8 @@ const AUDIO = (() => {
       const t2 = ctx.currentTime; xfade.gain.cancelScheduledValues(t2); xfade.gain.setValueAtTime(0, t2); xfade.gain.linearRampToValueAtTime(1, t2 + 1.4);
     }, 950);
   }
-  function setDuck(on) { if (ctx) duck.gain.setTargetAtTime(on ? .38 : 1, ctx.currentTime, on ? .08 : .4); }
+  function setDuck(on) { if (!ctx) return; duck.gain.setTargetAtTime(on ? .38 : 1, ctx.currentTime, on ? .08 : .4); if (sfxDuck) sfxDuck.gain.setTargetAtTime(on ? .45 : 1, ctx.currentTime, on ? .06 : .3); }
+  function voiceVol() { return Math.max(0, Math.min(1, typeof prefs.voice === 'number' ? prefs.voice : 0.9)); }
 
   // ---- sound effects
   function tone(freq, t, dur, type = 'sine', vol = .15, glideTo = null) {
@@ -169,7 +171,7 @@ const AUDIO = (() => {
     }
   }
   // sfx marks the current click as already having a sound, so polish.js skips its soft press click; pressClick plays that click without marking
-  return { init, start, setMood, setDuck, sfx: (n) => { pressSfxed = true; return sfx(n); }, pressClick: () => sfx('click'), prefs, apply, rain, save: () => store('audioPrefs', prefs) };
+  return { init, start, setMood, setDuck, voiceVol, sfx: (n) => { pressSfxed = true; return sfx(n); }, pressClick: () => sfx('click'), prefs, apply, rain, save: () => store('audioPrefs', prefs) };
 })();
 const sfx = (n) => AUDIO.sfx(n);
 // true once any sound played during the current click (reset in polish.js at the start of each click)

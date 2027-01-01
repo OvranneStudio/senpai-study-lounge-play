@@ -62,7 +62,8 @@
           stopClip();
           return await new Promise((done) => {
             const s = src = ctx.createBufferSource();
-            s.buffer = buf; s.playbackRate.value = clamp(S.speed, 0.7, 1.5); s.connect(ctx.destination);
+            const g = ctx.createGain(); g.gain.value = (typeof AUDIO !== 'undefined' && AUDIO.voiceVol) ? AUDIO.voiceVol() : 0.9;
+            s.buffer = buf; s.playbackRate.value = clamp(S.speed, 0.7, 1.5); s.connect(g); g.connect(ctx.destination);
             s._done = () => { s._done = null; done(true); };
             s.onended = () => { if (src === s) { src = null; if (my === seq) setSpeaking(false); } if (s._done) s._done(); };
             setSpeaking(true); s.start();
@@ -78,6 +79,7 @@
       stopClip(); if (own) curUrl = url;
       const a = cur = new Audio(url);
       a.playbackRate = clamp(S.speed, 0.7, 1.5);
+      a.volume = (typeof AUDIO !== 'undefined' && AUDIO.voiceVol) ? AUDIO.voiceVol() : 0.9;
       let fin = false, played = false;
       const end = () => { if (fin) return; fin = true; if (my === seq) { setSpeaking(false); if (cur === a) stopClip(); } done(played); };
       a.onplay = () => { played = true; if (my === seq) setSpeaking(true); };

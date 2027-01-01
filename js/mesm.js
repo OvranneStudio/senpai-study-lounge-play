@@ -96,7 +96,8 @@
     buf.copyToChannel(samples, 0);
     return await new Promise(done => {
       const s = src = ctx.createBufferSource();
-      s.buffer = buf; s.playbackRate.value = clamp(S.speed, 0.7, 1.5); s.connect(ctx.destination);
+      const g = ctx.createGain(); g.gain.value = (typeof AUDIO !== 'undefined' && AUDIO.voiceVol) ? AUDIO.voiceVol() : 0.9;
+      s.buffer = buf; s.playbackRate.value = clamp(S.speed, 0.7, 1.5); s.connect(g); g.connect(ctx.destination);
       s._done = () => { s._done = null; done(true); };
       s.onended = () => { if (src === s) src = null; if (s._done) s._done(); };
       setSpeaking(true); s.start();
