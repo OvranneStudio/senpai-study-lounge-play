@@ -349,3 +349,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
   body.board-on.choosing #board{height:calc(100vh - max(134px,var(--board-top,134px)) - 392px) !important;min-height:220px !important}
   body.board-on #aside{left:max(18px,2vw) !important;right:auto !important;transform:none !important;max-width:min(248px,19vw) !important;top:116px !important}
 }
+
+/* Settings save backup row & My Lessons spaced-review banner */
+.set-save-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.set-save-row .btn{width:100%;margin:0}
+.lx-rev-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;margin-bottom:14px;border-radius:16px;background:linear-gradient(135deg,#fff0f7,#fff7fb);border:2px solid #ffc3dc;box-shadow:0 4px 12px rgba(210,50,120,.08)}
+.lx-rev-bar b{display:block;font-size:14px;color:var(--ink)}
+.lx-rev-bar small{display:block;font-size:12px;color:var(--muted);margin-top:2px}

@@ -580,7 +580,9 @@ function renderLessons() {
     head.textContent = 'My Lessons';
     $('lxBack').classList.add('hidden');
     if (!list.length) { box.innerHTML = `<div class="lx-empty"><b>No lessons yet</b><p class="muted">Start from whatever you have. Every lesson gets saved here so you can come back to it.</p><div class="lx-start"><button type="button" class="btn-primary sm" data-lx-new="topic">Teach me a topic</button><button type="button" class="btn sm" data-lx-new="notes">Teach me my notes</button><button type="button" class="btn sm" data-lx-new="slides">Go through my slides</button></div></div>`; return; }
-    box.innerHTML = `<div class="lx-grid"><button type="button" class="lx-card lx-new" data-lx-new><span class="lx-plus">+</span><b>New lesson</b><small>Topic, notes or slides</small></button>${list.map(l => {
+    const due = reviewDue().length;
+    const revBanner = due ? `<div class="lx-rev-bar"><div><b>↺ ${due} mistake${due > 1 ? 's' : ''} due for review</b><small>Quick spaced-review round to lock them in</small></div><button type="button" class="btn-primary sm" data-lx-review>Review now</button></div>` : '';
+    box.innerHTML = `${revBanner}<div class="lx-grid"><button type="button" class="lx-card lx-new" data-lx-new><span class="lx-plus">+</span><b>New lesson</b><small>Topic, notes or slides</small></button>${list.map(l => {
       const s = lessonStats(l), pct = Math.round(100 * s.done / s.total);
       return `<button type="button" class="lx-card" data-lx-open="${esc(l.id)}"><span class="lx-kind k-${esc(l.kind)}">${KIND_ICON[l.kind] || '✎'}</span>${l.done ? '<span class="lx-badge">✓ Mastered</span>' : ''}<b>${esc(l.title)}</b><small>${esc(l.subject || (l.kind === 'slides' ? `${l.slideCount} slides` : l.kind === 'topic' ? 'Topic' : 'Notes'))} · ${ago(l.opened || l.created)}</small><span class="lx-prog"><i style="width:${pct}%"></i></span><span class="lx-meta">${s.done}/${s.total} part${s.total > 1 ? 's' : ''}${s.avg != null ? ` · best ${s.avg}%` : ''}</span></button>`;
     }).join('')}</div>`;

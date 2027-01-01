@@ -147,6 +147,36 @@ $('qHide').onclick = (e) => { e.stopPropagation(); document.body.classList.add('
 $('setText').oninput = (e) => { S.textSpeed = +e.target.value; store('textSpeed', S.textSpeed); $('setTextVal').textContent = S.textSpeed < 16 ? 'Slow' : S.textSpeed < 30 ? 'Normal' : 'Fast'; };
 $('setTitle').onclick = () => { closeModals(); stopSpeech(); hideChoices(); loadScene(() => showTitle()); };
 let resetArmed = false;
+if ($('setExport')) $('setExport').onclick = () => {
+  try {
+    const data = {};
+    Object.keys(localStorage).filter(k => k.startsWith('ssl_')).sort().forEach(k => { data[k] = localStorage.getItem(k); });
+    const payload = JSON.stringify({ app: 'senpai-study-lounge', version: 1, exportedAt: new Date().toISOString(), keys: data }, null, 2);
+    const blob = new Blob([payload], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'senpai-study-save-' + dateStr() + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('Save exported (' + Object.keys(data).length + ' items)');
+  } catch (e) { toast('Could not export save.'); }
+};
+if ($('setImport') && $('setImportFile')) {
+  $('setImport').onclick = () => $('setImportFile').click();
+  $('setImportFile').onchange = async (e) => {
+    const f = e.target.files && e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    try {
+      const obj = JSON.parse(await f.text());
+      const keys = obj && obj.app === 'senpai-study-lounge' && obj.keys && typeof obj.keys === 'object' ? obj.keys : null;
+      if (!keys || !Object.keys(keys).some(k => k.startsWith('ssl_'))) { toast('Not a valid Senpai Study save file.'); return; }
+      Object.keys(localStorage).filter(k => k.startsWith('ssl_')).forEach(k => localStorage.removeItem(k));
+      Object.entries(keys).forEach(([k, v]) => { if (k.startsWith('ssl_') && typeof v === 'string') localStorage.setItem(k, v); });
+      toast('Save restored! Reloading…');
+      setTimeout(() => location.reload(), 650);
+    } catch (err) { toast('Could not read that save file.'); }
+  };
+}
 $('setReset').onclick = () => {
   if (!resetArmed) { resetArmed = true; $('setReset').textContent = 'Tap again to erase all progress'; return; }
   try { Object.keys(localStorage).filter(k => k.startsWith('ssl_') && k !== 'ssl_voicePrefs_airy85').forEach(k => localStorage.removeItem(k)); } catch (e) {}
