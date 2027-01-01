@@ -471,3 +471,113 @@ body.changing #menu[inert]{opacity:0!important;pointer-events:none!important;tra
   body:has(.drawer:not(.hidden)) #quick{margin-left:auto}
   body:has(.drawer:not(.hidden)) #quick .qb{padding-left:5px;padding-right:5px}
 }
+
+/* --- Round 5: reflow lessons, quizzes and HUD into the space left of an open drawer --- */
+@media (min-width:901px){
+  body:has(.drawer:not(.hidden)){
+    --r5-right:calc(min(420px,100vw) + 18px);
+    --r5-width:min(560px,calc(97.8vw - min(420px,100vw) - 18px - 30vw));
+  }
+  body.board-on:has(.drawer:not(.hidden)) #board{
+    left:auto!important;right:var(--r5-right)!important;width:var(--r5-width)!important;
+    max-width:calc(100vw - min(420px,100vw) - 34px)!important;box-sizing:border-box;
+    top:var(--r5-board-top,174px)!important;
+    height:var(--r5-board-h,300px)!important;min-height:0!important;
+  }
+  body:has(.drawer:not(.hidden)) #choices{
+    left:auto!important;right:var(--r5-right)!important;width:var(--r5-width)!important;
+    max-width:calc(100vw - min(420px,100vw) - 34px)!important;
+    transform:none!important;box-sizing:border-box;
+    bottom:var(--r5-choices-bottom,320px)!important;
+    max-height:var(--r5-choices-max,60vh)!important;overflow-y:auto;
+  }
+  body:has(.drawer:not(.hidden)) #lessonPill{
+    left:auto!important;right:var(--r5-right)!important;top:var(--r5-pill-top,132px)!important;
+    transform:none!important;box-sizing:border-box;flex-direction:row;justify-content:center;
+    width:var(--r5-width)!important;max-width:var(--r5-width)!important;
+    padding:4px 14px;gap:10px;min-height:30px;font-size:13px;border-width:2px;border-radius:14px;
+  }
+  body:has(.drawer:not(.hidden)) #lpTitle{min-width:0;flex:0 1 auto}
+  body:has(.drawer:not(.hidden)) #lpDots{flex:0 1 auto;max-width:45%;flex-wrap:wrap;padding:2px 3px}
+
+  /* Narrow desktop: compact both top cards so the bond card stays beside the HUD. */
+  body[data-r5-stack]:has(.drawer:not(.hidden)) #hud{left:14px!important;top:12px!important;width:var(--r5-bond-width)!important}
+  body[data-r5-stack]:has(.drawer:not(.hidden)) #bondCard{box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important;padding:6px 8px 6px 5px!important;gap:5px!important}
+  body[data-r5-stack]:has(.drawer:not(.hidden)) #bondCard .bc-heart{width:32px;height:32px;flex:none;margin-left:4px}
+  body[data-r5-stack]:has(.drawer:not(.hidden)) #bondCard .bc-heart b{font-size:14px}
+  body[data-r5-stack]:has(.drawer:not(.hidden)) #bondCard .bc-main{min-width:0}
+  body[data-r5-stack]:has(.drawer:not(.hidden)) #bondCard .bc-kicker,
+  body[data-r5-stack]:has(.drawer:not(.hidden)) #bondCard .bc-sub{font-size:10px;line-height:1.2;overflow-wrap:anywhere}
+  body[data-r5-stack]:has(.drawer:not(.hidden)) #bondCard .bc-name{font-size:13px;overflow-wrap:anywhere}
+  body[data-r5-stack]:has(.drawer:not(.hidden)) #topRight{width:var(--r5-tr-width)!important;max-width:var(--r5-tr-width)!important;gap:5px!important;box-sizing:border-box}
+  body[data-r5-stack]:has(.drawer:not(.hidden)) #topRight .caps{display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;width:100%!important;gap:4px!important}
+  body[data-r5-stack]:has(.drawer:not(.hidden)) #topRight .cap{height:28px!important;max-width:100%!important;box-sizing:border-box!important;font-size:11px!important;gap:3px!important;padding:0 4px!important;border-width:2px!important}
+  body[data-r5-stack]:has(.drawer:not(.hidden)) #topRight .cap b{padding-right:2px}
+  body[data-r5-stack]:has(.drawer:not(.hidden)) #topRight .cap-l{font-size:10px;padding-right:2px}
+  body[data-r5-stack]:has(.drawer:not(.hidden)) #topRight .cap .ico{width:14px;height:14px}
+  body[data-r5-stack]:has(.drawer:not(.hidden)) #topRight .cap-plus{width:17px;height:17px}
+  body[data-r5-stack]:has(.drawer:not(.hidden)) #topRight .rbtns{width:100%!important;box-sizing:border-box!important;padding:2px!important}
+  body[data-r5-stack]:has(.drawer:not(.hidden)) #topRight .rbtn{flex:1 1 0!important;width:auto!important;min-width:0!important;height:42px!important;gap:1px!important}
+  body[data-r5-stack]:has(.drawer:not(.hidden)) #topRight .rbtn svg{width:18px;height:18px}
+  body[data-r5-stack]:has(.drawer:not(.hidden)) #topRight .rbtn span{font-size:9px;white-space:nowrap}
+
+  body[data-r5-split]:has(.drawer:not(.hidden)) #lessonPill{width:var(--r5-pill-width)!important;max-width:var(--r5-pill-width)!important}
+  body:has(.drawer:not(.hidden)) #topRight .cap{white-space:nowrap}
+
+  html body:has(#sceneDrawer:not(.hidden),#settingsDrawer:not(.hidden),#logDrawer:not(.hidden)) #aside{
+    position:fixed!important;left:var(--r5-aside-left,16px)!important;right:auto!important;
+    top:var(--r5-aside-top,180px)!important;min-width:0!important;width:max-content!important;
+    max-width:var(--r5-aside-max,250px)!important;box-sizing:border-box!important;
+    white-space:normal!important;overflow-wrap:anywhere!important;
+  }
+
+  /* Compact the board and dialogue only while a drawer is open, preserving full quiz answers. */
+  body.board-on:has(.drawer:not(.hidden)) .board-head{padding:6px 14px 0;font-size:clamp(19px,1.8vw,26px)}
+  body.board-on:has(.drawer:not(.hidden)) #boardTitle{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  body.board-on:has(.drawer:not(.hidden)) #boardCount{white-space:nowrap;flex:none}
+  body.board-on:has(.drawer:not(.hidden)) #boardBody{min-height:0;padding:4px 14px 18px;overflow-wrap:anywhere}
+  body.board-on:has(.drawer:not(.hidden)) .slide-wrap{min-height:0;min-width:0;padding-top:0;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+  body.board-on:has(.drawer:not(.hidden)) .slide-wrap img{min-width:0;min-height:0;max-width:100%;max-height:100%}
+  body.board-on:has(.drawer:not(.hidden)) .kq{gap:6px;min-height:100%;height:auto}
+  body.board-on:has(.drawer:not(.hidden)) .kq-q{font-size:clamp(17px,1.55vw,23px);line-height:1.2}
+  body.board-on:has(.drawer:not(.hidden)) .kq-bar{height:6px}
+  body.board-on:has(.drawer:not(.hidden)) .kq-tiles{gap:6px}
+  body.board-on:has(.drawer:not(.hidden)) .kq-tile{min-height:42px;padding:6px 10px;gap:7px;font-size:14px}
+  body.board-on:has(.drawer:not(.hidden)) .kq-tile svg{width:18px;height:18px}
+  body.board-on:has(.drawer:not(.hidden)) .kq-tiles.two .kq-tile{min-height:48px;font-size:16px}
+}
+@media (min-width:901px) and (max-width:1439px){
+  body:has(.drawer:not(.hidden)){
+    --r5-width:max(min(560px,calc(97.8vw - min(420px,100vw) - 18px - 30vw)),min(538px,calc(100vw - min(420px,100vw) - 34px)));
+  }
+}
+@media (min-width:901px) and (max-height:820px){
+  body.board-on:has(.drawer:not(.hidden)) #dlg{padding:9px 18px 8px!important}
+  body.board-on:has(.drawer:not(.hidden)) #dlgText{min-height:1.5em!important;margin:0 0 6px!important;font-size:16px;line-height:1.35!important}
+  body.board-on:has(.drawer:not(.hidden)) #chatForm{margin-top:3px!important;padding-top:5px!important}
+  body.board-on:has(.drawer:not(.hidden)) .kq-q{font-size:17px}
+  body.board-on:has(.drawer:not(.hidden)) .kq-tile{min-height:36px;padding:4px 8px}
+}
+@media (min-width:901px){
+  body[data-r5-pill-left]:has(.drawer:not(.hidden)) #lessonPill{
+    left:14px!important;right:auto!important;top:var(--r5-pill-top,132px)!important;
+    width:var(--r5-pill-width,250px)!important;max-width:var(--r5-pill-width,250px)!important;
+    justify-content:flex-start;
+  }
+}
+
+@media (min-width:901px){
+  /* Keep the progress pill in the gap between the bond card and HUD when drawers are closed. */
+  body[data-r5-closed-pill]:not(:has(.drawer:not(.hidden))) #lessonPill{
+    left:var(--r5-closed-center)!important;right:auto!important;top:14px!important;
+    transform:translateX(-50%)!important;box-sizing:border-box!important;
+    max-width:var(--r5-closed-max)!important;padding-left:12px;padding-right:12px;
+  }
+}
+
+@media (min-width:901px){
+  html body[data-r5-split]:has(#sceneDrawer:not(.hidden),#settingsDrawer:not(.hidden),#logDrawer:not(.hidden)) #aside{
+    padding:5px 10px!important;font-size:12px!important;line-height:1.25!important;border-width:2px!important;
+  }
+  body.board-on:has(.drawer:not(.hidden)) #choices.many{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px!important}
+}
