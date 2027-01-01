@@ -6,7 +6,7 @@
 const softBody = (() => {
   const W = 1280, H = 1640, CX = 630, CY = 700, RX = 150, RY = 100; // chest box in sprite px (measured on Aoi and Rin)
   const BREATH = 1.1, BOUNCE = 1.35; // subtle, realistic max px in sprite space
-  let gl = null, cv = null, prog = null, buf = null, idx = null, nIdx = 0, U = {}, tex = new Map(), pendingTex = new Set(), rastCv = null, failed = false;
+  let gl = null, cv = null, prog = null, buf = null, idx = null, nIdx = 0, U = {}, tex = new Map(), pendingTex = new Set(), rastCv = null, probeCv = null, lastBodyCls = '', lastFilter = '', failed = false;
   // spring for the chest: ~3.2 Hz, damping ratio 0.22 (settles in under a second)
   const K = Math.pow(2 * Math.PI * 2.4, 2), C = 2 * 0.52 * 2 * Math.PI * 2.4;
   let pos = 0, vel = 0, lastT = 0, lastDrive = 0, lastDriveV = 0, lastSrc = '', breathB = 0;
@@ -57,16 +57,21 @@ const softBody = (() => {
   }
   function rasterizeSvg(src, img, tries) {
     if (!gl || tex.has(src)) { pendingTex.delete(src); return; }
-    if (!rastCv) { rastCv = document.createElement('canvas'); rastCv.width = W; rastCv.height = H; }
-    const ctx = rastCv.getContext('2d');
-    ctx.clearRect(0, 0, W, H);
-    try { ctx.drawImage(img, 0, 0, W, H); } catch { pendingTex.delete(src); return; }
-    // Verify embedded WebP inside SVG actually painted before caching in WebGL
-    const d = ctx.getImageData(480, 400, 320, 600).data;
+    // Probe on a tiny CPU-backed 16x16 canvas (willReadFrequently) to avoid GPU ReadPixels stalls
+    if (!probeCv) { probeCv = document.createElement('canvas'); probeCv.width = 16; probeCv.height = 16; }
+    const pctx = probeCv.getContext('2d', { willReadFrequently: true });
+    pctx.clearRect(0, 0, 16, 16);
+    try { pctx.drawImage(img, 0, 0, 16, 16); } catch { pendingTex.delete(src); return; }
+    const d = pctx.getImageData(4, 4, 8, 8).data;
     let painted = false;
-    for (let i = 3; i < d.length; i += 64) { if (d[i] > 16) { painted = true; break; } }
-    if (painted) { uploadTex(src, rastCv); pendingTex.delete(src); }
-    else if (tries < 20) { setTimeout(() => rasterizeSvg(src, img, tries + 1), 60); }
+    for (let i = 3; i < d.length; i += 4) { if (d[i] > 16) { painted = true; break; } }
+    if (painted) {
+      if (!rastCv) { rastCv = document.createElement('canvas'); rastCv.width = W; rastCv.height = H; }
+      const ctx = rastCv.getContext('2d');
+      ctx.clearRect(0, 0, W, H);
+      try { ctx.drawImage(img, 0, 0, W, H); uploadTex(src, rastCv); } catch {}
+      pendingTex.delete(src);
+    } else if (tries < 20) { setTimeout(() => rasterizeSvg(src, img, tries + 1), 60); }
     else { pendingTex.delete(src); }
   }
   function texFor(img) {
@@ -98,7 +103,13 @@ const softBody = (() => {
     const dv = (drive - lastDrive) / Math.max(dt, 1e-3), acc = (dv - lastDriveV) / Math.max(dt, 1e-3); lastDrive = drive; lastDriveV = dv;
     const F = Math.max(-140, Math.min(140, -acc * 0.14 / (w.clientHeight / H || 1) - db * 1.1)); // subtle lag, never bouncy
     vel += (-K * pos - C * vel + F) * dt; pos += vel * dt; pos = Math.max(-0.75, Math.min(0.75, pos));
-    cv.style.zIndex = imgs[imgs.length - 1].z; cv.style.filter = getComputedStyle(imgs[imgs.length - 1].el).filter;
+    cv.style.zIndex = imgs[imgs.length - 1].z;
+    const bcls = document.body.className;
+    if (bcls !== lastBodyCls) {
+      lastBodyCls = bcls;
+      const flt = getComputedStyle(imgs[imgs.length - 1].el).filter || '';
+      if (flt !== lastFilter) { cv.style.filter = flt; lastFilter = flt; }
+    }
     if (cv.style.display !== 'block') { cv.style.display = 'block'; w.classList.add('gl'); }
     gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform1f(U.uBreath, BREATH * breath); gl.uniform1f(U.uBounce, BOUNCE * (0.14 * breath + pos)); gl.uniform1f(U.uSway, 0.15 * Math.sin(t / 1000 * 0.7) * 0.5);
