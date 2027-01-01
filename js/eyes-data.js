@@ -63,4 +63,4 @@ EYE_DATA["sprites/mio-swim-b5.svg"] = [526, 305, 219, 100, 34, "mio-eyes.svg"];
 EYE_DATA["sprites/mio-swim-ur1.svg"] = [526, 305, 219, 100, 34, "mio-eyes.svg"];
 EYE_DATA["sprites/rin-new-b5.svg"] = [536, 250, 224, 86, 24, "rin-eyes.webp"];
 EYE_DATA["sprites/rin-new-ur1.svg"] = [536, 250, 224, 86, 24, "rin-eyes.webp"];
-EYE_DATA["sprites/mio-swim-b3.svg"] = [526, 305, 219, 100, 34, "mio-eyes.svg"];
+EYE_DATA["sprites/mio-swim-b3.svg"] = [526, 305, 219, 100, 34, "mio-eyes-b3.svg"];
