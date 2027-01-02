@@ -9,6 +9,7 @@ EYE_DATA["sprites/aoi-swim-a5.webp"] = [540, 288, 224, 90, 24, "aoi-swim-new.web
 EYE_DATA["sprites/aoi-swim-b1.webp"] = [540, 288, 224, 90, 24, "aoi-swim-new.webp"];
 EYE_DATA["sprites/aoi-swim-b2.webp"] = [540, 288, 224, 90, 24, "aoi-swim-new.webp"];
 EYE_DATA["sprites/aoi-swim-b3.webp"] = [540, 288, 224, 90, 24, "aoi-swim-new.webp"];
+EYE_DATA["sprites/aoi-swim-b3.svg"] = [540, 288, 224, 90, 24, "aoi-swim-new.webp"];
 EYE_DATA["sprites/aoi-swim-b4.webp"] = [540, 288, 224, 90, 24, "aoi-swim-new.webp"];
 EYE_DATA["sprites/aoi-swim-b5.webp"] = [540, 288, 224, 90, 24, "aoi-swim-new.webp"];
 EYE_DATA["sprites/aoi-swim-ur1.webp"] = [540, 288, 224, 90, 24, "aoi-swim-new.webp"];

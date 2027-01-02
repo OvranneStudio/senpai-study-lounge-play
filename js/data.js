@@ -365,7 +365,7 @@ const SWIMSUITS = [
   { id: 'swim-a5', name: 'Floral & sun hat', sprite: 'sprites/aoi-swim-a5.webp', reveal: "Flowers and a big sun hat. Very summer vacation. Want to help me with sunscreen later~?" },
   { id: 'swim-b1', name: 'Red & gold', sprite: 'sprites/aoi-swim-b1.webp', reveal: "Red with gold chains… too much? No? Good. I was hoping you'd say that~" },
   { id: 'swim-b2', name: 'White & pink sarong', sprite: 'sprites/aoi-swim-b2.webp', reveal: "White ruffles, a pink sarong, sunglasses on standby. I'm basically a postcard." },
-  { id: 'swim-b3', name: 'Starfish Tease', sprite: 'sprites/aoi-swim-b3.webp', reveal: "Tiny, I know. Two starfish and some string. Go on, kouhai, stare. I dare you~" },
+  { id: 'swim-b3', name: 'Starfish Tease', sprite: 'sprites/aoi-swim-b3.svg', reveal: "Tiny, I know. Two starfish and some string. Go on, kouhai, stare. I dare you~" },
   { id: 'swim-b4', name: 'Lavender sparkle', sprite: 'sprites/aoi-swim-b4.webp', reveal: "Lavender and a little sparkle, with an orchid to match. It catches the light when I move… see? Stay close to me today~" },
   { id: 'swim-b5', name: 'Sailor stripes', sprite: 'sprites/aoi-swim-b5.webp', reveal: "Sailor stripes and a straw hat. Permission to come aboard, kouhai~" },
   { id: 'swim-ur1', name: 'White & gold goddess', sprite: 'sprites/aoi-swim-ur1.webp', reveal: "White silk, gold chains, a sheer sarong… I've never worn anything like this for anyone. Only you get to see me like this~" }

@@ -5,10 +5,10 @@
 'use strict';
 const softBody = (() => {
   const W = 1280, H = 1640, CX = 630, CY = 700, RX = 150, RY = 100; // chest box in sprite px (measured on Aoi and Rin)
-  const BREATH = 1.1, BOUNCE = 1.35; // subtle, realistic max px in sprite space
+  const BREATH = 1.45, BOUNCE = 2.35; // subtle, realistic max px in sprite space
   let gl = null, cv = null, prog = null, buf = null, idx = null, nIdx = 0, U = {}, tex = new Map(), pendingTex = new Set(), rastCv = null, probeCv = null, lastBodyCls = '', lastFilter = '', failed = false;
   // spring for the chest: ~3.2 Hz, damping ratio 0.22 (settles in under a second)
-  const K = Math.pow(2 * Math.PI * 2.4, 2), C = 2 * 0.52 * 2 * Math.PI * 2.4;
+  const K = Math.pow(2 * Math.PI * 2.85, 2), C = 2 * 0.28 * 2 * Math.PI * 2.85;
   let pos = 0, vel = 0, lastT = 0, lastDrive = 0, lastDriveV = 0, lastSrc = '', breathB = 0;
   const VS = `attribute vec2 p; uniform float uBreath, uBounce, uSway; varying vec2 vUv;
     float ss(float a, float b, float v){ float t = clamp((v - a) / (b - a), 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }
@@ -98,11 +98,11 @@ const softBody = (() => {
     const dt = Math.min(0.05, lastT ? (t - lastT) / 1000 : 0.016); lastT = t;
     // forces: the chest lags behind what the body does (breath rising, the talking bob, a nod) and gets a soft kick on a new pose
     const front = imgs[imgs.length - 1].el.getAttribute('src');
-    if (front !== lastSrc) { if (lastSrc) vel += 14; lastSrc = front; }
+    if (front !== lastSrc) { if (lastSrc) vel += 34; lastSrc = front; }
     const db = (breath - breathB) / Math.max(dt, 1e-3); breathB = breath;
     const dv = (drive - lastDrive) / Math.max(dt, 1e-3), acc = (dv - lastDriveV) / Math.max(dt, 1e-3); lastDrive = drive; lastDriveV = dv;
-    const F = Math.max(-140, Math.min(140, -acc * 0.14 / (w.clientHeight / H || 1) - db * 1.1)); // subtle lag, never bouncy
-    vel += (-K * pos - C * vel + F) * dt; pos += vel * dt; pos = Math.max(-0.75, Math.min(0.75, pos));
+    const F = Math.max(-360, Math.min(360, -acc * 0.30 / (w.clientHeight / H || 1) - db * 2.2)); // subtle, realistic lag
+    vel += (-K * pos - C * vel + F) * dt; pos += vel * dt; pos = Math.max(-1.1, Math.min(1.1, pos));
     cv.style.zIndex = imgs[imgs.length - 1].z;
     const bcls = document.body.className;
     if (bcls !== lastBodyCls) {
@@ -112,9 +112,26 @@ const softBody = (() => {
     }
     if (cv.style.display !== 'block') { cv.style.display = 'block'; w.classList.add('gl'); }
     gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.uniform1f(U.uBreath, BREATH * breath); gl.uniform1f(U.uBounce, BOUNCE * (0.14 * breath + pos)); gl.uniform1f(U.uSway, 0.15 * Math.sin(t / 1000 * 0.7) * 0.5);
+    gl.uniform1f(U.uBreath, BREATH * breath); gl.uniform1f(U.uBounce, BOUNCE * (0.22 * breath + pos)); gl.uniform1f(U.uSway, 0.32 * Math.sin(t / 1000 * 0.7) * 0.5 + 0.18 * pos);
     imgs.forEach((o, i) => { gl.bindTexture(gl.TEXTURE_2D, texs[i]); gl.uniform1f(U.a, o.a); gl.drawElements(gl.TRIANGLES, nIdx, gl.UNSIGNED_SHORT, 0); });
     return true;
   }
-  return { frame, off };
+  function nudge(strength = 1) { vel = Math.max(-85, Math.min(85, vel + 28 * strength)); }
+  function warm(img) {
+    const w = $('charWrap');
+    if (!img || !init(w)) return Promise.resolve();
+    const src = img.currentSrc || img.src;
+    if (!src || tex.has(src)) return Promise.resolve();
+    texFor(img);
+    return new Promise((resolve) => {
+      const start = performance.now();
+      const poll = () => {
+        if (tex.has(src) || performance.now() - start > 260) { resolve(); return; }
+        texFor(img);
+        requestAnimationFrame(poll);
+      };
+      requestAnimationFrame(poll);
+    });
+  }
+  return { frame, off, nudge, warm };
 })();
