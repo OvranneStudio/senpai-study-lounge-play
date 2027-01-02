@@ -691,7 +691,7 @@ function poseTick() { const n = posesFor(); if (!spriteOverride && !reactExpr &&
 function schedulePose() { clearTimeout(poseTimer); poseTimer = setTimeout(poseTick, 20000 + Math.random() * 15000); }
 function restartPoses() { poseOutfit = poseId(); poseIdx = 0; schedulePose(); }
 schedulePose();
-const FLIRTY_READY = new Set(["aoi-new-campus","aoi-new-cozy","aoi-new-medical","aoi-new-science","aoi-new-teacher","aoi-new-tech","aoi-new-weekend","aoi-new-winter","aoi-new-yukata","aoi-swim-a1","aoi-swim-a2","aoi-swim-a3","aoi-swim-a4","aoi-swim-a5","aoi-swim-b1","aoi-swim-b2","aoi-swim-b3","aoi-swim-ur1","rin-new-base","rin-new-cozy","rin-new-teacher","rin-new-weekend","rin-new-yukata"]);
+const FLIRTY_READY = new Set(["aoi-new-campus","aoi-new-cozy","aoi-new-medical","aoi-new-science","aoi-new-teacher","aoi-new-tech","aoi-new-weekend","aoi-new-winter","aoi-new-yukata","aoi-swim-a1","aoi-swim-a2","aoi-swim-a3","aoi-swim-a4","aoi-swim-a5","aoi-swim-b1","aoi-swim-b2","aoi-swim-b3","aoi-swim-b4","aoi-swim-b5","aoi-swim-ur1","rin-new-a1","rin-new-a2","rin-new-a3","rin-new-a4","rin-new-a5","rin-new-b1","rin-new-b2","rin-new-b3","rin-new-b4","rin-new-base","rin-new-campus","rin-new-cozy","rin-new-medical","rin-new-science","rin-new-teacher","rin-new-tech","rin-new-weekend","rin-new-winter","rin-new-yukata"]);
 var reactExpr = null, reactTimer = 0, _justChangedOutfit = 0;
 function reactBaseKey() {
   if (isMio()) { const m = mioItem().id || S.mioOutfit || ''; return typeof MIO_NEW !== 'undefined' && MIO_NEW[m] ? 'mio-' + MIO_NEW[m] : null; }
