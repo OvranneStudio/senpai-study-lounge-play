@@ -17,7 +17,7 @@
     const dt = Math.min((t - last) / 1000, 0.1); last = t;
     const front = $(spriteFront), src = front && front.getAttribute('src'), base = (u) => u && u.replace(/-p\d\.(webp|svg)$/, '.$1');
     const d = src && (EYE_DATA[src] || EYE_DATA[base(src)]);
-    const on = d && (isAoi() || isRin() || isMio()) && !spriteOverride && (currentExpr === 'smug' || newSwim()) && base(src) === base(spriteSrc()) && !reduceMotion.matches && !document.body.classList.contains('on-title');
+    const on = d && (isAoi() || isRin() || isMio()) && !spriteOverride && !(typeof reactExpr !== 'undefined' && reactExpr) && (currentExpr === 'smug' || newSwim()) && base(src) === base(spriteSrc()) && !reduceMotion.matches && !document.body.classList.contains('on-title');
     if (!on) { if (el) el.style.opacity = 0; key = ''; return; }
     if (!el) { const f = $('faceImg'); if (!f) return; make(f.parentNode); }
     if (key !== base(src)) {
