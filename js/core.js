@@ -766,7 +766,7 @@ function idleLoop(t) {
 // 0 half-closed eyes, 1 closed eyes, 2 closed smile, 3 half-open mouth (cells 380x320 at 470,200)
 const newSwim = () => !spriteOverride && (isAoi() ? (/^swim-(a[1-5]|b[1-5]|ur1)$/.test(S.outfit) || !!AOI_NEW[S.outfit]) : isRin() ? !!RIN_NEW[S.rinOutfit || ''] : isMio() && !!MIO_NEW[S.mioOutfit || '']); // all new-style sprites share one head
 function lifeCell(col) {
-  if (newSwim()) return reduceMotion.matches || $(spriteFront).getAttribute('src') !== spriteSrc() ? null : { src: `faces/${isMio() ? 'mio-life.svg' : isRin() ? 'rin-life.webp' : 'swim-life.webp'}#${col}.0.1.4`, left: 470 / 12.8, top: 200 / 16.4, width: 380 / 12.8, m: 'none' };
+  if (newSwim()) return reduceMotion.matches || $(spriteFront).getAttribute('src') !== spriteSrc() ? null : { src: `faces/${isMio() ? 'mio-life.svg' : isRin() ? 'rin-life.svg' : 'swim-life.svg'}#${col}.0.1.4`, left: 470 / 12.8, top: 200 / 16.4, width: 380 / 12.8, m: 'none' };
   if (spriteOverride || currentExpr !== 'smug' || typeof GEM2_LIFE === 'undefined' || reduceMotion.matches) return null;
   const g = GEM2_FACES[isMio() ? (S.mioOutfit || 'mio-base') : isAoi() ? 'aoi-' + S.outfit : (S.rinOutfit || 'rin-base')]; if (!g || !GEM2_LIFE.has(g.f)) return null; // same sheet row as faceFor
   if ($(spriteFront).getAttribute('src') !== spriteSrc()) return null; // body still changing
